@@ -402,6 +402,23 @@ def grocery_sections(plan: dict, scale: float = 1.0) -> list:
     with sections and items in alphabetical order. Section names carry no emoji.
     """
     grocery, _missing = collect_grocery(plan, scale)
+    return _sections_of(grocery)
+
+
+def shopping_list(plan: dict, pantry_snapshot: dict, scale: float = 1.0) -> dict:
+    """The grocery list with what is already in the pantry taken off.
+
+    Returns {"sections": [...as grocery_sections...], "in_pantry": ["Olive Oil", ...]}
+    where in_pantry names the items left out because they are at home.
+    """
+    from mealplanner.pantry import subtract_pantry
+    grocery, _missing = collect_grocery(plan, scale)
+    still_needed, covered = subtract_pantry(grocery, pantry_snapshot)
+    return {"sections": _sections_of(still_needed), "in_pantry": sorted(item.title() for item in covered)}
+
+
+def _sections_of(grocery: dict) -> list:
+    """{item: {unit: qty}} grouped by store section, as plain data."""
     result = []
     for section, items in sorted(categorize_groceries(grocery).items()):
         plain_name = section.split(" ", 1)[1] if " " in section else section     # drop the leading emoji

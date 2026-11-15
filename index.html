@@ -2595,7 +2595,11 @@ const setPrices = v => LS.set('mp2_prices', v);
 const getUsageHistory = () => LS.get('mp2_usage_history', {});
 const setUsageHistory = v => LS.set('mp2_usage_history', v);
 const getPantry = () => LS.get('mp2_pantry', {});
-const setPantry = v => LS.set('mp2_pantry', v);
+const setPantry = v => {
+  LS.set('mp2_pantry', v);
+  // Keep the server's copy current so other devices and the shared grocery list see it
+  if (typeof schedulePantrySnapshotPush === 'function') schedulePantrySnapshotPush();
+};
 const getBlocked = () => LS.get('mp2_blocked', []);
 const setBlocked = v => LS.set('mp2_blocked', v);
 const getVotes = () => LS.get('mp2_votes', {});
@@ -4773,6 +4777,7 @@ const setKrogerPantry = v => {
   LS.set('mp2_kroger_pantry', v);
   // Mirror to the cloud (debounced) so other devices see pantry changes
   if (typeof schedulePantryPush === 'function') schedulePantryPush();
+  if (typeof schedulePantrySnapshotPush === 'function') schedulePantrySnapshotPush();
 };
 
 function importKrogerPantry() {
@@ -5234,6 +5239,56 @@ async function pullPantryFromCloud(verbose) {
 
 // Debounced auto-push whenever the pantry changes on this device
 let _pantryPushTimer = null;
+// ── Pantry snapshot on this server ───────────────────────────────────
+// The pantry is edited here in the browser. A copy of it (hand-entered
+// items + Kroger products) is sent to the server after every change, and
+// picked up when the page opens, so every device at home shows the same
+// pantry and the grocery list given to other programs (Home Assistant)
+// can leave out what is already in the cabinet. Newest change wins.
+// Opened without a server (file:// or the public copy) this does nothing.
+const PANTRY_SNAPSHOT_MARK = 'mp2_pantry_snapshot_at';
+let _pantrySnapshotTimer = null;
+
+function schedulePantrySnapshotPush() {
+  clearTimeout(_pantrySnapshotTimer);
+  _pantrySnapshotTimer = setTimeout(pushPantrySnapshot, 1500);
+}
+
+async function pushPantrySnapshot() {
+  try {
+    const res = await fetch(`${API_BASE}/api/pantry/snapshot`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ manual: getPantry(), kroger: getKrogerPantry() }),
+    });
+    if (!res.ok) return;
+    const saved = await res.json();
+    if (saved.updated) LS.set(PANTRY_SNAPSHOT_MARK, saved.updated);
+  } catch (_) { /* no server reachable: the pantry stays on this device */ }
+}
+
+async function pullPantrySnapshot() {
+  try {
+    const res = await fetch(`${API_BASE}/api/pantry/snapshot`);
+    if (!res.ok) return;
+    const server = await res.json();
+    const seenHere = LS.get(PANTRY_SNAPSHOT_MARK, '');
+    const haveLocal = Object.keys(getPantry()).length > 0 || getKrogerPantry().length > 0;
+    if (!server.updated) {
+      // The server has never been given a pantry: this device provides the first one.
+      if (haveLocal) pushPantrySnapshot();
+      return;
+    }
+    if (server.updated <= seenHere) return;   // nothing newer than what this device already has
+    // Written straight to storage (not through setPantry) so adopting the
+    // server's copy does not immediately send it back.
+    LS.set('mp2_pantry', server.manual || {});
+    LS.set('mp2_kroger_pantry', server.kroger || []);
+    LS.set(PANTRY_SNAPSHOT_MARK, server.updated);
+    if (typeof renderPantry === 'function') renderPantry();
+  } catch (_) { /* no server reachable */ }
+}
+
 function schedulePantryPush() {
   if (!getCloud()) return;
   clearTimeout(_pantryPushTimer);
@@ -7255,6 +7310,7 @@ maybePromptStalePending();
 // and adopt the cloud pantry if this device's pantry is empty
 loadCloudVotes();
 if (getCloud() && !getKrogerPantry().length) pullPantryFromCloud(false);
+pullPantrySnapshot();
 // Pull custom recipes from the cloud, then adopt the cloud plan — but only
 // if the local plan is still empty by then (the "[Sync]" server sync above
 // may have filled it, and it wins). All failures here are silent.

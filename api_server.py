@@ -35,6 +35,7 @@ if sys.platform == "win32":
 BASE_DIR = Path(__file__).parent
 sys.path.insert(0, str(BASE_DIR))
 
+from mealplanner.pantry import clean_snapshot, load_snapshot, save_snapshot
 from kroger_api import (
     search_product, search_alternatives, clean_ingredient_query,
     compute_packages_needed,
@@ -208,6 +209,8 @@ class KrogerAPIHandler(BaseHTTPRequestHandler):
             self._handle_search(params)
         elif path == "/api/pantry":
             self._handle_pantry_get()
+        elif path == "/api/pantry/snapshot":
+            self._json_response(load_snapshot())
         elif path == "/api/plan":
             self._handle_plan_get()
         elif path == "/api/recipes":
@@ -247,6 +250,8 @@ class KrogerAPIHandler(BaseHTTPRequestHandler):
 
         if path == "/api/pantry":
             self._handle_pantry_add(body)
+        elif path == "/api/pantry/snapshot":
+            self._handle_pantry_snapshot_save(body)
         elif path == "/api/store":
             self._handle_store_set(body)
         elif path == "/api/publish":
@@ -338,6 +343,17 @@ class KrogerAPIHandler(BaseHTTPRequestHandler):
 
         save_pantry(pantry)
         self._json_response({"ok": True, "count": len(pantry["items"])})
+
+    def _handle_pantry_snapshot_save(self, body):
+        """Keep the pantry the page just sent (hand-entered items and Kroger
+        products), so other devices and the shared grocery list can use it."""
+        try:
+            snapshot = clean_snapshot(json.loads(body) if body else None)
+        except (json.JSONDecodeError, ValueError) as problem:
+            self._error(f"Pantry not saved: {problem}")
+            return
+        save_snapshot(snapshot)
+        self._json_response({"ok": True, "updated": snapshot["updated"]})
 
     def _handle_pantry_remove(self, params):
         """Remove an item from pantry by index."""
@@ -848,17 +864,20 @@ class KrogerAPIHandler(BaseHTTPRequestHandler):
 
         Home Assistant reads this to fill its shopping list. "items" is the
         flat list it adds ("Bacon (48 slice)"); "sections" is the same list
-        grouped by store section. Read-only, so it needs no access token.
+        grouped by store section. Items already in the pantry are left out
+        and named in "in_pantry". Read-only, so it needs no access token.
         """
         plans_dir = BASE_DIR / "plans"
         plans = sorted(plans_dir.glob("plan_*.json"), reverse=True) if plans_dir.exists() else []
         if not plans:
-            self._json_response({"plan_file": None, "created": None, "count": 0, "items": [], "sections": []})
+            self._json_response({"plan_file": None, "created": None, "count": 0,
+                                 "items": [], "sections": [], "in_pantry": []})
             return
         with open(plans[0], encoding="utf-8") as f:
             plan = json.load(f)
-        from planner import grocery_sections
-        sections = grocery_sections(plan)
+        from planner import shopping_list
+        shopping = shopping_list(plan, load_snapshot())
+        sections = shopping["sections"]
         items = [f"{item['name']} ({item['amount']})" if item["amount"] else item["name"]
                  for section in sections for item in section["items"]]
         self._json_response({
@@ -867,6 +886,7 @@ class KrogerAPIHandler(BaseHTTPRequestHandler):
             "count": len(items),
             "items": items,
             "sections": sections,
+            "in_pantry": shopping["in_pantry"],
         })
 
     def _handle_match_overrides_get(self):
