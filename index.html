@@ -4417,7 +4417,7 @@ function renderPantry() {
       const pendingHeader = pendingCount > 0
         ? ` <button class="btn btn-xs" onclick="confirmAllKrogerPickups()" style="background:var(--green);color:white;font-size:0.7rem;margin-left:0.5rem;">✅ Confirm all ${pendingCount} pickup${pendingCount !== 1 ? 's' : ''}</button>`
         : '';
-      html += `<div style="grid-column:1/-1;font-size:0.72rem;font-weight:700;text-transform:uppercase;letter-spacing:0.08em;color:var(--kroger-color);margin-top:0.5rem;display:flex;align-items:center;flex-wrap:wrap;">🛒 Kroger Products${pendingHeader}</div>`;
+      html += `<div style="grid-column:1/-1;font-size:0.72rem;font-weight:700;text-transform:uppercase;letter-spacing:0.08em;color:var(--kroger-color);margin-top:0.5rem;display:flex;align-items:center;flex-wrap:wrap;">🛒 Products${pendingHeader}</div>`;
       html += krogerItems.map((item, i) => {
         const price = item.price ? `$${item.price.toFixed(2)}` : '';
         const promoStr = (item.promo_price && item.regular_price && item.promo_price < item.regular_price)
@@ -4445,7 +4445,7 @@ function renderPantry() {
           ${pendingBadge}
           <button class="btn btn-danger btn-xs kroger-pantry-remove" onclick="removeKrogerPantryItem(${i})">✕</button>
           ${itemImg}
-          <div class="pantry-item-name" title="${escAttr(item.name)}">${esc(item.name)}</div>
+          <div class="pantry-item-name" title="Tap to rename" style="cursor:pointer;" onclick="renamePantryProduct(${i})">${esc(item.name)} <span style="opacity:.45;font-size:.8em;">✎</span></div>
           <div class="kroger-pantry-meta">${esc(meta)}</div>
           <div class="kroger-pantry-bottom">
             <div style="display:flex;align-items:center;gap:0.25rem;">
@@ -4852,6 +4852,20 @@ function removeKrogerPantryItem(index) {
     renderPantry();
     showToast(`Removed: ${name}`);
   }
+}
+
+/** Rename a product in the pantry. A scanned one is also remembered, so its barcode gives the new name from then on. */
+async function renamePantryProduct(index) {
+  const items = getKrogerPantry();
+  const item = items[index];
+  if (!item) return;
+  const name = (prompt('Name for this item:', item.name) || '').trim().replace(/\s+/g, ' ');
+  if (!name || name === item.name) return;
+  item.name = name;
+  setKrogerPantry(items);
+  renderPantry();
+  showToast(`Renamed: ${name}`);
+  if (item.source === 'barcode' && item.upc) await rememberBarcodeName(item.upc, name, item.size);
 }
 
 function updateKrogerQty(index, delta) {
@@ -6476,13 +6490,20 @@ function addScannedProductToPantry(code, product) {
 async function nameUnknownBarcode(code, why) {
   const name = prompt(`${why}\n\nType what it is (for example "Black beans") and it will be remembered for next time:`);
   if (!name || !name.trim()) return null;
+  // Still added when the server cannot be reached, just without remembering.
+  return (await rememberBarcodeName(code, name)) || { name: name.trim(), size: '' };
+}
+
+/** Has the server keep this name for the barcode. Returns the saved product, or null when it could not be saved. */
+async function rememberBarcodeName(code, name, size = '') {
   try {
     const res = await fetch(`${API_BASE}/api/barcode`, {
-      method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ code, name }),
+      method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ code, name, size }),
     });
-    if (res.ok) return await res.json();
-  } catch (_) { /* still add it below, just without remembering */ }
-  return { name: name.trim(), size: '' };
+    return res.ok ? await res.json() : null;
+  } catch (_) {
+    return null;
+  }
 }
 
 /**

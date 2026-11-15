@@ -25,6 +25,8 @@ OPEN_FOOD_FACTS_URL = "https://world.openfoodfacts.org/api/v2/product/{code}.jso
 USER_AGENT = "MealPlannerPantry/1.0"
 LOOKUP_TIMEOUT_SECONDS = 6
 MAX_NAME_LENGTH = 120
+# All-capital words up to this long are taken to be real abbreviations (BBQ, 4C).
+MAX_ACRONYM_LENGTH = 3
 
 # Retail barcodes: EAN-8, UPC-A (12), EAN-13 and GTIN-14.
 CODE_PATTERN = re.compile(r"^\d{8}$|^\d{12,14}$")
@@ -57,6 +59,17 @@ def clean_product(name, size="") -> dict:
     return {"name": name, "size": re.sub(r"\s+", " ", str(size or "")).strip()[:40]}
 
 
+def tidy_capitals(name: str) -> str:
+    """Calm down the SHOUTED words product databases are full of, and start
+    with a capital: "IDAHOAN mashed potatoes" -> "Idahoan mashed potatoes".
+    Short all-capital words (4C, BBQ, I.V.) are left as they are."""
+    def is_shouted(word):
+        return word.isupper() and sum(ch.isalnum() for ch in word) > MAX_ACRONYM_LENGTH
+
+    tidied = " ".join(word.capitalize() if is_shouted(word) else word for word in name.split(" "))
+    return tidied[:1].upper() + tidied[1:]
+
+
 def product_from_open_food_facts(payload) -> dict | None:
     """Pick the name and size out of an Open Food Facts answer. None when it has no usable product."""
     if not isinstance(payload, dict) or payload.get("status") != 1:
@@ -69,7 +82,7 @@ def product_from_open_food_facts(payload) -> dict | None:
     brand = str(product.get("brands") or "").split(",")[0].strip()
     if brand and brand.lower() not in name.lower():
         name = f"{brand} {name}"
-    return clean_product(name, product.get("quantity"))
+    return clean_product(tidy_capitals(name), product.get("quantity"))
 
 
 def fetch_open_food_facts(code: str):

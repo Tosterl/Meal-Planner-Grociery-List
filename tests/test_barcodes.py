@@ -34,6 +34,18 @@ def test_an_answer_with_no_usable_product_is_none(answer):
     assert barcodes.product_from_open_food_facts(answer) is None
 
 
+@pytest.mark.parametrize("raw, tidied", [
+    ("IDAHOAN Buttery Homestyle Mashed Potatoes", "Idahoan Buttery Homestyle Mashed Potatoes"),
+    ("4C PANKO PLAIN", "4C Panko Plain"),
+    ("blueberry muffin", "Blueberry muffin"),
+    ("Liquid I.V. Electrolyte drink mix", "Liquid I.V. Electrolyte drink mix"),
+    ("Sweet Baby Ray's BBQ SAUCE", "Sweet Baby Ray's BBQ Sauce"),
+])
+def test_shouted_names_from_the_database_are_calmed_down(raw, tidied):
+    assert barcodes.tidy_capitals(raw) == tidied
+    assert barcodes.product_from_open_food_facts(_found(name=raw, brands=""))["name"] == tidied
+
+
 def test_a_found_product_is_remembered_so_it_is_only_fetched_once(tmp_path):
     path = tmp_path / "barcodes.json"
     asked = []
