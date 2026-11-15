@@ -3781,6 +3781,37 @@ function krogerPantryMatchesIngredient(productName, ingredient) {
   return !tailWords.some(w => PANTRY_FOOD_NOUNS.test(w));
 }
 
+// ── "What it is" labels ───────────────────────────────────────────────
+// A scanned product carries a plain label ("garlic powder") beside the name
+// on its packet. When it has one, the grocery list is matched on the label
+// alone, so brand and shop do not matter. These rules are kept the same as
+// label_covers in mealplanner/labels.py.
+const LABEL_DESCRIBING_WORDS = new Set(('fresh dried ground chopped diced sliced minced shredded grated crushed whole raw frozen canned organic ' +
+  'large small medium unsalted salted cooked boneless skinless extra virgin light pure plain').split(' '));
+
+function singularWord(word) {
+  if (word.endsWith('ies') && word.length > 4) return word.slice(0, -3) + 'y';
+  if (word.endsWith('oes') && word.length > 4) return word.slice(0, -2);
+  if (word.endsWith('s') && !word.endsWith('ss') && word.length > 3) return word.slice(0, -1);
+  return word;
+}
+
+const labelWords = text => String(text).toLowerCase().split(/[^a-z0-9&'-]+/).filter(Boolean).map(singularWord);
+
+/** "walnuts" covers "chopped walnuts"; "garlic" does not cover "garlic powder". */
+function labelCoversItem(label, item) {
+  const wanted = labelWords(label), itemWords = labelWords(item);
+  const at = phraseInWords(itemWords, wanted);
+  if (at < 0) return false;
+  const after = itemWords.slice(at + wanted.length);
+  return !after.length && itemWords.slice(0, at).every(word => LABEL_DESCRIBING_WORDS.has(word));
+}
+
+/** Does this pantry product cover the grocery item? By its label when it has one, else by its name. */
+function pantryProductCovers(product, item) {
+  return product.ingredient ? labelCoversItem(product.ingredient, item) : krogerPantryMatchesIngredient(product.name, item);
+}
+
 // Unit-aware pantry coverage. `pantryUnit` may carry a leading count
 // ("12 oz" Kroger sizes). When have + all needed units convert into the
 // same family (weight/volume/count), compare in base units; returns
@@ -3848,7 +3879,7 @@ function generateGroceryList() {
 
     // Check Kroger pantry if no manual match
     if (!pantryMatch) {
-      const krogerMatch = krogerPantry.find(kp => krogerPantryMatchesIngredient(kp.name, item));
+      const krogerMatch = krogerPantry.find(kp => pantryProductCovers(kp, item));
       if (krogerMatch) {
         pantryMatch = { qty: krogerMatch.qty || 1, unit: krogerMatch.size || '' };
         isKroger = true;
@@ -4446,6 +4477,7 @@ function renderPantry() {
           <button class="btn btn-danger btn-xs kroger-pantry-remove" onclick="removeKrogerPantryItem(${i})">✕</button>
           ${itemImg}
           <div class="pantry-item-name" title="Tap to rename" style="cursor:pointer;" onclick="renamePantryProduct(${i})">${esc(item.name)} <span style="opacity:.45;font-size:.8em;">✎</span></div>
+          ${item.source === 'barcode' ? `<div onclick="setPantryProductLabel(${i})" title="What the grocery list counts this as. Tap to change." style="cursor:pointer;font-size:0.78rem;font-weight:600;color:${item.ingredient ? 'var(--green-dark)' : 'var(--gold,#d97706)'};">${item.ingredient ? 'is: ' + esc(item.ingredient) : 'What is it? Tap to set'} <span style="opacity:.45;">✎</span></div>` : ''}
           <div class="kroger-pantry-meta">${esc(meta)}</div>
           <div class="kroger-pantry-bottom">
             <div style="display:flex;align-items:center;gap:0.25rem;">
@@ -4865,7 +4897,23 @@ async function renamePantryProduct(index) {
   setKrogerPantry(items);
   renderPantry();
   showToast(`Renamed: ${name}`);
-  if (item.source === 'barcode' && item.upc) await rememberBarcodeName(item.upc, name, item.size);
+  if (item.source === 'barcode' && item.upc) await rememberBarcodeName(item.upc, name, item.size, item.ingredient);
+}
+
+/** Set what a scanned product is in plain cooking words ("garlic powder"). The grocery list matches on this. */
+async function setPantryProductLabel(index) {
+  const items = getKrogerPantry();
+  const item = items[index];
+  if (!item) return;
+  const typed = prompt(`What is "${item.name}" in plain words?\nThis is what recipes call it, for example "garlic powder". Leave empty to clear.`, item.ingredient || '');
+  if (typed === null) return;   // cancelled
+  const label = typed.trim().toLowerCase().replace(/\s+/g, ' ');
+  if (label === (item.ingredient || '')) return;
+  item.ingredient = label;
+  setKrogerPantry(items);
+  renderPantry();
+  showToast(label ? `Counts as: ${label}` : 'Label cleared');
+  if (item.upc) await rememberBarcodeName(item.upc, item.name, item.size, label);
 }
 
 function updateKrogerQty(index, delta) {
@@ -5764,7 +5812,7 @@ async function sendGroceryToKroger() {
     // Stricter pantry-pin: require the pantry product's name to contain the
     // ingredient as consecutive whole words AND not to be a different food
     // ("honey" ≠ "honey chicken") — shared helper near generateGroceryList.
-    const inKroger = krogerPantry.find(kp => krogerPantryMatchesIngredient(kp.name, item));
+    const inKroger = krogerPantry.find(kp => pantryProductCovers(kp, item));
 
     const needed = formatNeeded(units);
 
@@ -6479,7 +6527,7 @@ function addScannedProductToPantry(code, product) {
     existing.qty = (existing.qty || 1) + 1;
   } else {
     pantry.push({ name: product.name, brand: '', size: product.size || '', qty: 1, upc: code, product_id: code,
-                  image_url: null, status: 'confirmed', source: 'barcode' });
+                  image_url: null, status: 'confirmed', source: 'barcode', ingredient: product.ingredient || '' });
   }
   setKrogerPantry(pantry);
   renderPantry();
@@ -6495,10 +6543,10 @@ async function nameUnknownBarcode(code, why) {
 }
 
 /** Has the server keep this name for the barcode. Returns the saved product, or null when it could not be saved. */
-async function rememberBarcodeName(code, name, size = '') {
+async function rememberBarcodeName(code, name, size = '', ingredient = '') {
   try {
     const res = await fetch(`${API_BASE}/api/barcode`, {
-      method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ code, name, size }),
+      method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ code, name, size, ingredient }),
     });
     return res.ok ? await res.json() : null;
   } catch (_) {

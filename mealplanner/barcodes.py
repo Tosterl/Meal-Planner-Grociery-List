@@ -18,6 +18,8 @@ import urllib.error
 import urllib.request
 from pathlib import Path
 
+from . import labels
+
 BASE_DIR = Path(__file__).resolve().parent.parent
 KNOWN_FILE = BASE_DIR / "barcodes.json"
 
@@ -51,12 +53,24 @@ def same_product_codes(code: str) -> list:
     return codes
 
 
-def clean_product(name, size="") -> dict:
-    """A product record with tidy text. Raises ValueError when there is no name."""
+def clean_product(name, size="", ingredient="") -> dict:
+    """A product record with tidy text. Raises ValueError when there is no name.
+
+    `ingredient` is the plain "what it is" label (see labels.py); it is only
+    kept when one is given, so an unlabelled product is guessed when looked up.
+    """
     name = re.sub(r"\s+", " ", str(name or "")).strip()[:MAX_NAME_LENGTH]
     if not name:
         raise ValueError("The product needs a name.")
-    return {"name": name, "size": re.sub(r"\s+", " ", str(size or "")).strip()[:40]}
+    product = {"name": name, "size": re.sub(r"\s+", " ", str(size or "")).strip()[:40]}
+    if labels.clean_label(ingredient):
+        product["ingredient"] = labels.clean_label(ingredient)
+    return product
+
+
+def with_label(product: dict) -> dict:
+    """The product with its "what it is" label: the one saved with it, else a guess from its name."""
+    return {**product, "ingredient": product.get("ingredient") or labels.guess_label(product["name"], labels.vocabulary())}
 
 
 def tidy_capitals(name: str) -> str:
@@ -124,7 +138,7 @@ def lookup(raw_code, path: Path = KNOWN_FILE, fetch=fetch_open_food_facts) -> di
     known = load_known(path)
     for spelling in same_product_codes(code):
         if spelling in known:
-            return {"code": code, "found": True, "source": "remembered", **known[spelling]}
+            return {"code": code, "found": True, "source": "remembered", **with_label(known[spelling])}
 
     reached_them = False
     for spelling in same_product_codes(code):
@@ -135,5 +149,5 @@ def lookup(raw_code, path: Path = KNOWN_FILE, fetch=fetch_open_food_facts) -> di
         product = product_from_open_food_facts(answer)
         if product:
             remember(code, product, path)
-            return {"code": code, "found": True, "source": "openfoodfacts", **product}
+            return {"code": code, "found": True, "source": "openfoodfacts", **with_label(product)}
     return {"code": code, "found": False, "reason": "unknown" if reached_them else "offline"}

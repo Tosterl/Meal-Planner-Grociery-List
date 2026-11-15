@@ -6,7 +6,8 @@ that every device shows the same pantry and so the grocery list handed to
 other programs can leave out what is already at home.
 
 The matching rules mirror the ones the page uses for its own grocery list
-(pantryKeyMatchesItem and krogerPantryMatchesIngredient in index.html). The
+(pantryKeyMatchesItem, krogerPantryMatchesIngredient and labelCoversItem in
+index.html). The
 page can also convert between units (oz to lb); here amounts are only
 compared when the units are the same, and otherwise by plain number, which
 is the page's own fallback.
@@ -17,6 +18,7 @@ import re
 from datetime import datetime
 from pathlib import Path
 
+from .labels import label_covers
 from .units import normalize_unit
 
 BASE_DIR = Path(__file__).resolve().parent.parent
@@ -101,6 +103,16 @@ def product_matches(product_name: str, item: str) -> bool:
     return not any(word in _OTHER_FOOD_WORDS for word in product_words[position + len(item_words):])
 
 
+def product_covers(product: dict, item: str) -> bool:
+    """A product with a plain "what it is" label is matched on that label
+    alone, so its brand and packet wording do not matter. One without a label
+    (older Kroger products) is matched on its name as before."""
+    label = str(product.get("ingredient") or "").strip()
+    if label:
+        return label_covers(label, item)
+    return product_matches(str(product.get("name", "")), item)
+
+
 def _number(value, default: float = 0.0) -> float:
     try:
         return float(value)
@@ -115,8 +127,7 @@ def _what_is_at_home(item: str, snapshot: dict):
         (value for key, value in manual.items() if manual_key_matches(key, item)), None)
     if entry is not None:
         return _number(entry.get("qty")), normalize_unit(str(entry.get("unit") or ""))
-    product = next(
-        (p for p in snapshot.get("kroger", []) if product_matches(str(p.get("name", "")), item)), None)
+    product = next((p for p in snapshot.get("kroger", []) if product_covers(p, item)), None)
     if product is not None:
         return _number(product.get("qty"), 1.0) or 1.0, normalize_unit(str(product.get("size") or ""))
     return None

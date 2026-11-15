@@ -374,12 +374,12 @@ class KrogerAPIHandler(BaseHTTPRequestHandler):
         try:
             data = json.loads(body) if body else {}
             code = barcodes.clean_code(data.get("code"))
-            product = barcodes.clean_product(data.get("name"), data.get("size"))
+            product = barcodes.clean_product(data.get("name"), data.get("size"), data.get("ingredient"))
         except (json.JSONDecodeError, ValueError, AttributeError) as problem:
             self._error(f"Not saved: {problem}")
             return
         barcodes.remember(code, product)
-        self._json_response({"code": code, "found": True, "source": "remembered", **product})
+        self._json_response({"code": code, "found": True, "source": "remembered", **barcodes.with_label(product)})
 
     def _handle_pantry_remove(self, params):
         """Remove an item from pantry by index."""

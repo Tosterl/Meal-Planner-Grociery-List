@@ -55,6 +55,8 @@ def test_a_found_product_is_remembered_so_it_is_only_fetched_once(tmp_path):
         return _found()
 
     first = barcodes.lookup("030000010204", path, fetch)
+    label = first.pop("ingredient")   # the guessed "what it is"; which oats depends on the saved recipes
+    assert label.endswith("oats")
     assert first == {"code": "030000010204", "found": True, "source": "openfoodfacts", "name": "Quaker Rolled Oats", "size": "42 oz"}
     second = barcodes.lookup("030000010204", path, fetch)
     assert second["source"] == "remembered" and second["name"] == "Quaker Rolled Oats"
@@ -87,7 +89,7 @@ def test_a_name_typed_by_hand_is_tidied_and_wins_next_time(tmp_path):
     path = tmp_path / "barcodes.json"
     barcodes.remember("96385074", barcodes.clean_product("  Store   brand  beans ", " 15 oz "), path)
     assert barcodes.lookup("96385074", path, lambda code: _found()) == {
-        "code": "96385074", "found": True, "source": "remembered", "name": "Store brand beans", "size": "15 oz"}
+        "code": "96385074", "found": True, "source": "remembered", "name": "Store brand beans", "size": "15 oz", "ingredient": ""}
     with pytest.raises(ValueError):
         barcodes.clean_product("   ")
 
