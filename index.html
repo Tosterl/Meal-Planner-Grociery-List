@@ -3013,7 +3013,7 @@ function showDetail(slug) {
   let nutriHtml = '';
   if (nutri.cal > 0) {
     const srv = r.servings || 1;
-    nutriHtml = `<div class="modal-section"><h4>Estimated Nutrition (${nutri.matched}/${nutri.total} ingredients matched)</h4>
+    nutriHtml = `<div class="modal-section"><h4>${nutri.published ? 'Nutrition (as published with the recipe)' : `Estimated Nutrition (${nutri.matched}/${nutri.total} ingredients matched)`}</h4>
       <div style="margin-bottom:0.35rem;font-size:0.75rem;color:var(--ink-muted);">Per recipe total:</div>
       <div class="nutrition-bar">
         <div class="nutrition-stat"><div class="n-val">${Math.round(nutri.cal)}</div><div class="n-lbl">Calories</div></div>
@@ -4959,7 +4959,7 @@ async function ateRecipe(slug) {
   const portions = recipe.servings || 1;
   // An estimate: only the ingredients the app has figures for are counted.
   const facts = { calories: whole.cal / portions, protein: whole.protein / portions, carbs: whole.carb / portions, fat: whole.fat / portions,
-                  serving: `estimate, ${whole.matched} of ${whole.total} ingredients counted` };
+                  serving: whole.published ? 'as published with the recipe' : `estimate, ${whole.matched} of ${whole.total} ingredients counted` };
   const servings = askServings(recipe.name, facts);
   if (servings !== null) await logEaten(recipe.name, servings, facts);
 }
@@ -7144,7 +7144,20 @@ function findNutritionEntry(itemLower) {
   return best || superBest;
 }
 
+/** A whole recipe's nutrition from the figures its own page published for one serving, or null when it has none. */
+function publishedRecipeNutrition(recipe) {
+  const per = recipe.nutrition_per_serving;
+  if (!per || !(per.calories > 0)) return null;
+  const portions = recipe.servings || 1;
+  const count = (recipe.ingredients || []).length;
+  return { cal: per.calories * portions, protein: (per.protein || 0) * portions, carb: (per.carbs || 0) * portions, fat: (per.fat || 0) * portions,
+           matched: count, total: count, unitFallbacks: 0, published: true };
+}
+
 function getRecipeNutrition(recipe) {
+  // Figures published with the recipe beat an estimate from the ingredient list.
+  const published = publishedRecipeNutrition(recipe);
+  if (published) return published;
   let totals = { cal: 0, protein: 0, carb: 0, fat: 0, matched: 0, total: 0, unitFallbacks: 0 };
   for (const ing of (recipe.ingredients || [])) {
     totals.total++;
