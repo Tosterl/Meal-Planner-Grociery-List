@@ -1693,7 +1693,7 @@ textarea { resize: vertical; min-height: 60px; }
         <div class="subtitle">Track what you have — grocery list subtracts these automatically</div>
       </div>
       <div class="btn-group">
-        <button class="btn btn-primary btn-sm" onclick="document.getElementById('barcode-photo').click()" title="Take a photo of a barcode to add that product">📷 Scan Barcode</button>
+        <button class="btn btn-primary btn-sm" onclick="openBarcodeScanner()" title="Point the camera at a barcode to add that product">📷 Scan Barcode</button>
         <input type="file" id="barcode-photo" accept="image/*" capture="environment" style="display:none" onchange="scanBarcodePhoto(this)">
         <button class="btn btn-primary btn-sm" onclick="openAddPantryItem()">+ Add Manual</button>
         <button class="btn btn-secondary btn-sm" id="cooked-today-btn" onclick="markTodaysMealsCooked()" title="Subtract today's recipes from pantry">🍴 Cooked Today</button>
@@ -2097,6 +2097,21 @@ textarea { resize: vertical; min-height: 60px; }
 </div>
 
 <!-- ═══ PANTRY SWEEP MODAL ═══ -->
+<!-- Live barcode scanner -->
+<div id="barcode-scanner" style="display:none;position:fixed;inset:0;z-index:3000;background:#000;flex-direction:column;">
+  <div style="position:relative;flex:1;min-height:0;overflow:hidden;">
+    <video id="barcode-video" playsinline muted autoplay style="width:100%;height:100%;object-fit:cover;"></video>
+    <div id="barcode-frame" style="position:absolute;left:8%;right:8%;top:35%;height:24%;border:3px solid rgba(255,255,255,.85);border-radius:14px;box-shadow:0 0 0 2000px rgba(0,0,0,.35);transition:border-color .15s;"></div>
+  </div>
+  <div style="background:#111;color:#fff;padding:14px 16px calc(14px + env(safe-area-inset-bottom));">
+    <div id="barcode-status" style="font-size:1rem;min-height:2.6em;">Hold a barcode inside the box.</div>
+    <div style="display:flex;gap:10px;margin-top:8px;">
+      <button class="btn btn-secondary" style="flex:1" onclick="typeBarcodeByHand()">Type the number</button>
+      <button class="btn btn-primary" style="flex:1" onclick="closeBarcodeScanner()">Done</button>
+    </div>
+  </div>
+</div>
+
 <div class="modal-overlay" id="pantry-sweep-modal" onclick="if(event.target===this)closeModal('pantry-sweep-modal')">
   <div class="modal" style="max-width:680px;max-height:90vh;display:flex;flex-direction:column;">
     <div class="modal-header">
@@ -6464,6 +6479,27 @@ async function nameUnknownBarcode(code, why) {
   return { name: name.trim(), size: '' };
 }
 
+/**
+ * Looks a barcode up and puts the product in the pantry, asking for a name
+ * once when nobody knows it. Returns a short line saying what happened.
+ */
+async function addProductByBarcode(code) {
+  const res = await fetch(`${API_BASE}/api/barcode?code=${encodeURIComponent(code)}`);
+  const answer = await res.json();
+  if (!res.ok) return answer.error || 'That is not a product barcode.';
+  let product = answer.found ? answer : null;
+  if (!product) {
+    const why = answer.reason === 'offline'
+      ? `The product database could not be reached, so barcode ${answer.code} could not be looked up.`
+      : `Barcode ${answer.code} is not in the product database (common for store brands).`;
+    product = await nameUnknownBarcode(answer.code, why);
+    if (!product) return 'Skipped.';
+  }
+  addScannedProductToPantry(answer.code, product);
+  const count = (getKrogerPantry().find(item => item.upc === answer.code) || {}).qty || 1;
+  return count > 1 ? `Added: ${product.name} (now ${count})` : `Added: ${product.name}`;
+}
+
 async function scanBarcodePhoto(input) {
   const file = input.files && input.files[0];
   input.value = '';   // so the same photo can be chosen again
@@ -6475,22 +6511,134 @@ async function scanBarcodePhoto(input) {
       code = prompt('The barcode could not be read from that photo. Try again closer and flatter, or type the number printed under the bars:');
       if (!code) return;
     }
-    const res = await fetch(`${API_BASE}/api/barcode?code=${encodeURIComponent(code)}`);
-    const answer = await res.json();
-    if (!res.ok) { showToast(answer.error || 'That is not a product barcode.', 'error'); return; }
-    let product = answer.found ? answer : null;
-    if (!product) {
-      const why = answer.reason === 'offline'
-        ? `The product database could not be reached, so barcode ${answer.code} could not be looked up.`
-        : `Barcode ${answer.code} is not in the product database (common for store brands).`;
-      product = await nameUnknownBarcode(answer.code, why);
-      if (!product) return;
-    }
-    addScannedProductToPantry(answer.code, product);
+    await addProductByBarcode(code);
   } catch (err) {
     console.error('scanBarcodePhoto error:', err);
     showToast(err.message || 'The scan did not work. Try again.', 'error');
   }
+}
+
+// ── Live scanner: the camera stays open and reads as you point ─────────
+// Browsers only hand a page the live camera over https (or on localhost).
+// Over plain http the button falls back to taking a photo instead.
+const SCAN_EVERY_MS = 200;
+// A barcode still in view is the same item, however long it is held there.
+// To count a second one of the same product, move it out of the box and back.
+const OUT_OF_VIEW_MS = 1500;
+const scanner = { stream: null, timer: null, busy: false, lastCode: '', lastSeen: 0, detector: null, canvas: null };
+
+const liveCameraAllowed = () => window.isSecureContext && navigator.mediaDevices && navigator.mediaDevices.getUserMedia;
+
+function setScanStatus(text, good) {
+  document.getElementById('barcode-status').textContent = text;
+  if (good !== undefined) {
+    const frame = document.getElementById('barcode-frame');
+    frame.style.borderColor = good ? '#3ecf8e' : '#ff6b6b';
+    setTimeout(() => { frame.style.borderColor = 'rgba(255,255,255,.85)'; }, 700);
+  }
+}
+
+/** Digits of a barcode in the current camera frame, or null. */
+async function readBarcodeFromFrame(video) {
+  if (scanner.detector) {
+    const found = await scanner.detector.detect(video);
+    return found.length ? found[0].rawValue : null;
+  }
+  // Only the middle band is searched (the box on screen): faster, and it will
+  // not pick up a second barcode elsewhere in view.
+  const canvas = scanner.canvas;
+  const bandHeight = Math.round(video.videoHeight * 0.4);
+  canvas.width = video.videoWidth; canvas.height = bandHeight;
+  canvas.getContext('2d', { willReadFrequently: true })
+    .drawImage(video, 0, Math.round(video.videoHeight * 0.3), video.videoWidth, bandHeight, 0, 0, video.videoWidth, bandHeight);
+  try {
+    const bitmap = new ZXing.BinaryBitmap(new ZXing.HybridBinarizer(new ZXing.HTMLCanvasElementLuminanceSource(canvas)));
+    return scanner.zxing.decode(bitmap).getText();
+  } catch (_) {
+    return null;   // no barcode in this frame: the usual case
+  }
+}
+
+async function prepareFrameReader() {
+  scanner.detector = null;
+  if ('BarcodeDetector' in window) {
+    try {
+      const supported = await BarcodeDetector.getSupportedFormats();
+      if (BARCODE_FORMATS.every(format => supported.includes(format))) scanner.detector = new BarcodeDetector({ formats: BARCODE_FORMATS });
+    } catch (_) { /* use the bundled reader */ }
+  }
+  if (scanner.detector) return;
+  await loadZxing();
+  scanner.zxing = new ZXing.MultiFormatReader();
+  scanner.zxing.setHints(new Map([
+    [ZXing.DecodeHintType.POSSIBLE_FORMATS, [ZXing.BarcodeFormat.EAN_13, ZXing.BarcodeFormat.UPC_A, ZXing.BarcodeFormat.UPC_E, ZXing.BarcodeFormat.EAN_8]],
+  ]));
+  scanner.canvas = document.createElement('canvas');
+}
+
+async function scanTick() {
+  const video = document.getElementById('barcode-video');
+  if (scanner.busy || !scanner.stream || video.readyState < 2) return;
+  scanner.busy = true;
+  try {
+    const code = await readBarcodeFromFrame(video);
+    if (!code) return;
+    const stillInView = code === scanner.lastCode && Date.now() - scanner.lastSeen < OUT_OF_VIEW_MS;
+    scanner.lastCode = code;
+    scanner.lastSeen = Date.now();
+    if (stillInView) return;
+    if (navigator.vibrate) navigator.vibrate(60);
+    setScanStatus('Looking it up...');
+    const outcome = await addProductByBarcode(code);
+    scanner.lastSeen = Date.now();   // the lookup took a moment; the item is still the one in view
+    setScanStatus(outcome + '  Scan the next one, or tap Done.', outcome.startsWith('Added'));
+  } catch (err) {
+    console.error('scanTick error:', err);
+  } finally {
+    scanner.busy = false;
+  }
+}
+
+async function openBarcodeScanner() {
+  if (!liveCameraAllowed()) {   // plain http: the browser will not give a live camera
+    document.getElementById('barcode-photo').click();
+    return;
+  }
+  const overlay = document.getElementById('barcode-scanner');
+  try {
+    await prepareFrameReader();
+    scanner.stream = await navigator.mediaDevices.getUserMedia({
+      audio: false, video: { facingMode: { ideal: 'environment' }, width: { ideal: 1280 }, height: { ideal: 720 } },
+    });
+  } catch (err) {
+    console.error('openBarcodeScanner error:', err);
+    showToast('The camera could not be opened, so a photo will be used instead.', 'error');
+    document.getElementById('barcode-photo').click();
+    return;
+  }
+  const video = document.getElementById('barcode-video');
+  video.srcObject = scanner.stream;
+  overlay.style.display = 'flex';
+  scanner.lastCode = '';
+  setScanStatus('Hold a barcode inside the box.');
+  scanner.timer = setInterval(scanTick, SCAN_EVERY_MS);
+}
+
+function closeBarcodeScanner() {
+  clearInterval(scanner.timer);
+  scanner.timer = null;
+  if (scanner.stream) scanner.stream.getTracks().forEach(track => track.stop());   // turns the camera light off
+  scanner.stream = null;
+  document.getElementById('barcode-video').srcObject = null;
+  document.getElementById('barcode-scanner').style.display = 'none';
+}
+
+async function typeBarcodeByHand() {
+  const code = prompt('Type the number printed under the bars:');
+  if (!code) return;
+  setScanStatus('Looking it up...');
+  const outcome = await addProductByBarcode(code);
+  setScanStatus(outcome, outcome.startsWith('Added'));
 }
 
 function openSetStoreModal() {
