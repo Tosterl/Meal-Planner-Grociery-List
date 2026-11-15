@@ -24,3 +24,7 @@ Thumbs.db
 server.log
 server.err.log
 _c.js
+
+# Product names remembered for scanned barcodes (personal data, kept per install)
+barcodes.json
+pantry_snapshot.json

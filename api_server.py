@@ -36,6 +36,7 @@ BASE_DIR = Path(__file__).parent
 sys.path.insert(0, str(BASE_DIR))
 
 from mealplanner.pantry import clean_snapshot, load_snapshot, save_snapshot
+from mealplanner import barcodes
 from kroger_api import (
     search_product, search_alternatives, clean_ingredient_query,
     compute_packages_needed,
@@ -74,6 +75,8 @@ STATIC_FILES = {
     "/manifest.webmanifest": ("manifest.webmanifest", "application/manifest+json"),
     "/sw.js": ("sw.js", "text/javascript; charset=utf-8"),
     "/icon.svg": ("icon.svg", "image/svg+xml"),
+    # Barcode reader for browsers without one built in (ZXing, see vendor/zxing-LICENSE.txt)
+    "/vendor/zxing.min.js": ("vendor/zxing.min.js", "text/javascript; charset=utf-8"),
 }
 
 
@@ -211,6 +214,8 @@ class KrogerAPIHandler(BaseHTTPRequestHandler):
             self._handle_pantry_get()
         elif path == "/api/pantry/snapshot":
             self._json_response(load_snapshot())
+        elif path == "/api/barcode":
+            self._handle_barcode_lookup(params)
         elif path == "/api/plan":
             self._handle_plan_get()
         elif path == "/api/recipes":
@@ -252,6 +257,8 @@ class KrogerAPIHandler(BaseHTTPRequestHandler):
             self._handle_pantry_add(body)
         elif path == "/api/pantry/snapshot":
             self._handle_pantry_snapshot_save(body)
+        elif path == "/api/barcode":
+            self._handle_barcode_remember(body)
         elif path == "/api/store":
             self._handle_store_set(body)
         elif path == "/api/publish":
@@ -354,6 +361,25 @@ class KrogerAPIHandler(BaseHTTPRequestHandler):
             return
         save_snapshot(snapshot)
         self._json_response({"ok": True, "updated": snapshot["updated"]})
+
+    def _handle_barcode_lookup(self, params):
+        """Name the product behind a scanned barcode (remembered names first, then Open Food Facts)."""
+        try:
+            self._json_response(barcodes.lookup(params.get("code", [""])[0]))
+        except ValueError as problem:
+            self._error(str(problem))
+
+    def _handle_barcode_remember(self, body):
+        """Remember the name typed for a barcode nobody recognised."""
+        try:
+            data = json.loads(body) if body else {}
+            code = barcodes.clean_code(data.get("code"))
+            product = barcodes.clean_product(data.get("name"), data.get("size"))
+        except (json.JSONDecodeError, ValueError, AttributeError) as problem:
+            self._error(f"Not saved: {problem}")
+            return
+        barcodes.remember(code, product)
+        self._json_response({"code": code, "found": True, "source": "remembered", **product})
 
     def _handle_pantry_remove(self, params):
         """Remove an item from pantry by index."""

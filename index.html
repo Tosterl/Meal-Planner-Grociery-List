@@ -1693,6 +1693,8 @@ textarea { resize: vertical; min-height: 60px; }
         <div class="subtitle">Track what you have — grocery list subtracts these automatically</div>
       </div>
       <div class="btn-group">
+        <button class="btn btn-primary btn-sm" onclick="document.getElementById('barcode-photo').click()" title="Take a photo of a barcode to add that product">📷 Scan Barcode</button>
+        <input type="file" id="barcode-photo" accept="image/*" capture="environment" style="display:none" onchange="scanBarcodePhoto(this)">
         <button class="btn btn-primary btn-sm" onclick="openAddPantryItem()">+ Add Manual</button>
         <button class="btn btn-secondary btn-sm" id="cooked-today-btn" onclick="markTodaysMealsCooked()" title="Subtract today's recipes from pantry">🍴 Cooked Today</button>
         <button class="btn btn-secondary btn-sm" onclick="openPantrySweep()" title="Mark items you've used up">🧹 Sweep</button>
@@ -6373,6 +6375,122 @@ async function addKrogerProductToPantry(index) {
     if (badge) badge.textContent = '✅ Added';
   }
   } catch(err) { console.error('addKrogerProductToPantry error:', err); }
+}
+
+// ═══════════════════════════════════════════════════
+//  BARCODE SCAN — photo of a barcode -> product in the pantry
+// ═══════════════════════════════════════════════════
+// A photo is used (not live video) because the camera stream needs https and
+// this app is usually reached over plain http at home.
+const BARCODE_FORMATS = ['ean_13', 'upc_a', 'upc_e', 'ean_8'];
+const BARCODE_PHOTO_LONGEST_SIDE = 1600;
+
+/** The photo, shrunk to a size that reads quickly, as a canvas. */
+async function barcodePhotoCanvas(file) {
+  const image = await new Promise((resolve, reject) => {
+    const picture = new Image();
+    picture.onload = () => resolve(picture);
+    picture.onerror = () => reject(new Error('That picture could not be opened.'));
+    picture.src = URL.createObjectURL(file);
+  });
+  const scale = Math.min(1, BARCODE_PHOTO_LONGEST_SIDE / Math.max(image.naturalWidth, image.naturalHeight));
+  const canvas = document.createElement('canvas');
+  canvas.width = Math.round(image.naturalWidth * scale);
+  canvas.height = Math.round(image.naturalHeight * scale);
+  canvas.getContext('2d').drawImage(image, 0, 0, canvas.width, canvas.height);
+  URL.revokeObjectURL(image.src);
+  return canvas;
+}
+
+function loadZxing() {
+  if (window.ZXing) return Promise.resolve();
+  return new Promise((resolve, reject) => {
+    const script = document.createElement('script');
+    script.src = `${API_BASE}/vendor/zxing.min.js`;
+    script.onload = resolve;
+    script.onerror = () => reject(new Error('The barcode reader could not be loaded.'));
+    document.head.appendChild(script);
+  });
+}
+
+/** The digits of the barcode in the picture, or null when none can be read. */
+async function readBarcode(canvas) {
+  // Phones and browsers that read barcodes themselves are fastest.
+  if ('BarcodeDetector' in window) {
+    try {
+      const found = await new BarcodeDetector({ formats: BARCODE_FORMATS }).detect(canvas);
+      if (found.length) return found[0].rawValue;
+    } catch (_) { /* fall through to the bundled reader */ }
+  }
+  await loadZxing();
+  const hints = new Map([
+    [ZXing.DecodeHintType.TRY_HARDER, true],
+    [ZXing.DecodeHintType.POSSIBLE_FORMATS, [ZXing.BarcodeFormat.EAN_13, ZXing.BarcodeFormat.UPC_A, ZXing.BarcodeFormat.UPC_E, ZXing.BarcodeFormat.EAN_8]],
+  ]);
+  const picture = new Image();
+  picture.src = canvas.toDataURL('image/jpeg', 0.92);
+  await picture.decode();
+  try {
+    return (await new ZXing.BrowserMultiFormatReader(hints).decodeFromImageElement(picture)).getText();
+  } catch (_) {
+    return null;
+  }
+}
+
+function addScannedProductToPantry(code, product) {
+  const pantry = getKrogerPantry();
+  const existing = pantry.find(item => item.upc === code);
+  if (existing) {
+    existing.qty = (existing.qty || 1) + 1;
+  } else {
+    pantry.push({ name: product.name, brand: '', size: product.size || '', qty: 1, upc: code, product_id: code,
+                  image_url: null, status: 'confirmed', source: 'barcode' });
+  }
+  setKrogerPantry(pantry);
+  renderPantry();
+  showToast(existing ? `➕ ${product.name}: now ${existing.qty}` : `✅ Added: ${product.name}`, 'success');
+}
+
+/** Ask for a name once, and have the server remember it for this barcode. */
+async function nameUnknownBarcode(code, why) {
+  const name = prompt(`${why}\n\nType what it is (for example "Black beans") and it will be remembered for next time:`);
+  if (!name || !name.trim()) return null;
+  try {
+    const res = await fetch(`${API_BASE}/api/barcode`, {
+      method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ code, name }),
+    });
+    if (res.ok) return await res.json();
+  } catch (_) { /* still add it below, just without remembering */ }
+  return { name: name.trim(), size: '' };
+}
+
+async function scanBarcodePhoto(input) {
+  const file = input.files && input.files[0];
+  input.value = '';   // so the same photo can be chosen again
+  if (!file) return;
+  try {
+    showToast('🔎 Reading the barcode...');
+    let code = await readBarcode(await barcodePhotoCanvas(file));
+    if (!code) {
+      code = prompt('The barcode could not be read from that photo. Try again closer and flatter, or type the number printed under the bars:');
+      if (!code) return;
+    }
+    const res = await fetch(`${API_BASE}/api/barcode?code=${encodeURIComponent(code)}`);
+    const answer = await res.json();
+    if (!res.ok) { showToast(answer.error || 'That is not a product barcode.', 'error'); return; }
+    let product = answer.found ? answer : null;
+    if (!product) {
+      const why = answer.reason === 'offline'
+        ? `The product database could not be reached, so barcode ${answer.code} could not be looked up.`
+        : `Barcode ${answer.code} is not in the product database (common for store brands).`;
+      product = await nameUnknownBarcode(answer.code, why);
+      if (!product) return;
+    }
+    addScannedProductToPantry(answer.code, product);
+  } catch (err) {
+    console.error('scanBarcodePhoto error:', err);
+    showToast(err.message || 'The scan did not work. Try again.', 'error');
+  }
 }
 
 function openSetStoreModal() {
