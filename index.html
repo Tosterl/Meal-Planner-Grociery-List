@@ -6535,7 +6535,23 @@ const OUT_OF_VIEW_MS = 1500;
 const SCAN_TIPS_AFTER_MS = 6000;
 const SCAN_READY_TEXT = 'Hold a barcode inside the box.';
 const SCAN_TIPS_TEXT = 'Still looking. Hold it about a hand away so the bars are sharp, face them at the camera, and tilt away from glare.';
-const scanner = { stream: null, timer: null, busy: false, lastCode: '', lastSeen: 0, lookingSince: 0, detector: null, canvas: null };
+// A single frame can be misread, most often as a short 8-digit code made from
+// part of a longer one. A code is only believed once the same digits have come
+// back from several frames in a row.
+const SHORT_CODE_DIGITS = 8;
+const READS_TO_TRUST = { short: 4, long: 2 };
+const scanner = { stream: null, timer: null, busy: false, lastCode: '', lastSeen: 0, lookingSince: 0, detector: null, canvas: null,
+                  candidate: '', candidateAt: 0, candidateReads: 0 };
+
+/** True once this code has been read enough times in a row to be believed. */
+function readIsTrusted(code) {
+  const now = Date.now();
+  if (code !== scanner.candidate || now - scanner.candidateAt > OUT_OF_VIEW_MS) scanner.candidateReads = 0;
+  scanner.candidate = code;
+  scanner.candidateAt = now;
+  scanner.candidateReads += 1;
+  return scanner.candidateReads >= (code.length <= SHORT_CODE_DIGITS ? READS_TO_TRUST.short : READS_TO_TRUST.long);
+}
 
 const liveCameraAllowed = () => window.isSecureContext && navigator.mediaDevices && navigator.mediaDevices.getUserMedia;
 
@@ -6612,6 +6628,7 @@ async function scanTick() {
       if (status.textContent === SCAN_READY_TEXT && Date.now() - scanner.lookingSince > SCAN_TIPS_AFTER_MS) setScanStatus(SCAN_TIPS_TEXT);
       return;
     }
+    if (!readIsTrusted(code)) return;
     const stillInView = code === scanner.lastCode && Date.now() - scanner.lastSeen < OUT_OF_VIEW_MS;
     scanner.lastCode = code;
     scanner.lastSeen = Date.now();
