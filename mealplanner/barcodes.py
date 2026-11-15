@@ -19,11 +19,13 @@ import urllib.request
 from pathlib import Path
 
 from . import labels
+from .nutrition import nutrition_from_open_food_facts
 
 BASE_DIR = Path(__file__).resolve().parent.parent
 KNOWN_FILE = BASE_DIR / "barcodes.json"
 
-OPEN_FOOD_FACTS_URL = "https://world.openfoodfacts.org/api/v2/product/{code}.json?fields=product_name,brands,quantity"
+OPEN_FOOD_FACTS_URL = ("https://world.openfoodfacts.org/api/v2/product/{code}.json"
+                       "?fields=product_name,brands,quantity,serving_size,nutriments")
 USER_AGENT = "MealPlannerPantry/1.0"
 LOOKUP_TIMEOUT_SECONDS = 6
 MAX_NAME_LENGTH = 120
@@ -96,7 +98,11 @@ def product_from_open_food_facts(payload) -> dict | None:
     brand = str(product.get("brands") or "").split(",")[0].strip()
     if brand and brand.lower() not in name.lower():
         name = f"{brand} {name}"
-    return clean_product(tidy_capitals(name), product.get("quantity"))
+    found = clean_product(tidy_capitals(name), product.get("quantity"))
+    facts = nutrition_from_open_food_facts(payload)
+    if facts:
+        found["nutrition"] = facts
+    return found
 
 
 def fetch_open_food_facts(code: str):
@@ -126,6 +132,36 @@ def remember(code: str, product: dict, path: Path = KNOWN_FILE) -> None:
     known[code] = product
     with open(path, "w", encoding="utf-8") as f:
         json.dump(known, f, indent=2, ensure_ascii=False, sort_keys=True)
+
+
+def remember_details(code: str, product: dict, path: Path = KNOWN_FILE) -> dict:
+    """Save a product's name, size and label as typed, keeping the nutrition
+    already on file for it unless new nutrition comes with it. Returns what was saved."""
+    earlier = load_known(path).get(code, {})
+    if "nutrition" not in product and earlier.get("nutrition"):
+        product = {**product, "nutrition": earlier["nutrition"]}
+    remember(code, product, path)
+    return product
+
+
+def nutrition_for(raw_code, path: Path = KNOWN_FILE, fetch=fetch_open_food_facts) -> dict:
+    """One serving's nutrition for a barcode: {"code", "name", "nutrition"}.
+
+    "nutrition" is None when nobody has it. A product remembered before
+    nutrition was kept is looked up once more and the answer saved.
+    """
+    found = lookup(raw_code, path, fetch)
+    if not found["found"]:
+        return {"code": found["code"], "name": "", "nutrition": None}
+    facts = found.get("nutrition")
+    if not facts:
+        for spelling in same_product_codes(found["code"]):
+            facts = nutrition_from_open_food_facts(fetch(spelling))
+            if facts:
+                saved = next(known for known in (load_known(path).get(s) for s in same_product_codes(found["code"])) if known)
+                remember(found["code"], {**saved, "nutrition": facts}, path)
+                break
+    return {"code": found["code"], "name": found["name"], "nutrition": facts or None}
 
 
 def lookup(raw_code, path: Path = KNOWN_FILE, fetch=fetch_open_food_facts) -> dict:

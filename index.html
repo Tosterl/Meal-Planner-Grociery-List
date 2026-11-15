@@ -3028,6 +3028,7 @@ function showDetail(slug) {
         <div class="nutrition-stat"><div class="n-val">${Math.round(nutri.carb/srv)}g</div><div class="n-lbl">Carbs</div></div>
         <div class="nutrition-stat"><div class="n-val">${Math.round(nutri.fat/srv)}g</div><div class="n-lbl">Fat</div></div>
       </div>
+      <button class="btn btn-secondary btn-sm" style="margin-top:0.6rem;" onclick="ateRecipe('${escAttr(slug)}')" title="Add what you ate to Gym Log's food for today">🍽 I ate this</button>
     </div>`;
   }
 
@@ -4484,6 +4485,7 @@ function renderPantry() {
               <button class="btn btn-ghost btn-xs" onclick="event.stopPropagation();updateKrogerQty(${i},-1)" style="font-size:0.9rem;padding:0.15rem 0.4rem;">−</button>
               <span class="pantry-item-qty" style="min-width:24px;text-align:center;">${item.qty || 1}×</span>
               <button class="btn btn-ghost btn-xs" onclick="event.stopPropagation();updateKrogerQty(${i},1)" style="font-size:0.9rem;padding:0.15rem 0.4rem;">+</button>
+              ${item.source === 'barcode' ? `<button class="btn btn-ghost btn-xs" onclick="event.stopPropagation();atePantryProduct(${i})" title="Add what you ate to Gym Log's food for today" style="font-size:0.75rem;padding:0.15rem 0.4rem;">🍽 Ate</button>` : ''}
             </div>
             ${confirmBtn || `<span style="font-family:'JetBrains Mono',monospace;font-size:0.85rem;font-weight:600;color:var(--green-dark);">${price} ${promoStr}</span>`}
           </div>
@@ -4884,6 +4886,82 @@ function removeKrogerPantryItem(index) {
     renderPantry();
     showToast(`Removed: ${name}`);
   }
+}
+
+// ── "I ate this": passes food on to Gym Log ───────────────────────────
+// The Meal Planner knows what a serving holds (from the barcode, or worked
+// out from a recipe). Gym Log keeps the day's totals. The server passes it
+// on, so the key that links the two apps never reaches the phone.
+
+const macroLine = facts => `${Math.round(facts.calories)} cal, ${Math.round(facts.protein)} g protein, ${Math.round(facts.carbs)} g carbs, ${Math.round(facts.fat)} g fat`;
+
+/** Asks how many servings were eaten. Returns a number, or null when cancelled or not a sensible amount. */
+function askServings(name, facts) {
+  const typed = prompt(`${name}\nOne serving${facts.serving ? ` (${facts.serving})` : ''}: ${macroLine(facts)}\n\nHow many servings did you eat?`, '1');
+  if (typed === null) return null;
+  const servings = Number(typed.trim());
+  if (!(servings >= 0.05 && servings <= 50)) { showToast('Servings must be a number, like 1 or 1.5.', 'error'); return null; }
+  return servings;
+}
+
+/** Sends one food to Gym Log for today. `facts` is one serving. */
+async function logEaten(name, servings, facts) {
+  try {
+    const res = await fetch(`${API_BASE}/api/ate`, {
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ day: formatDate(new Date()), name, servings, calories: facts.calories, protein: facts.protein, carbs: facts.carbs, fat: facts.fat }),
+    });
+    const answer = await res.json();
+    if (!res.ok) { showToast(answer.error || 'That could not be logged.', 'error'); return false; }
+    showToast(`🍽 Logged to Gym Log: ${Math.round(facts.calories * servings)} cal, ${Math.round(facts.protein * servings)} g protein`, 'success');
+    return true;
+  } catch (_) {
+    showToast('Not logged: the Meal Planner could not be reached.', 'error');
+    return false;
+  }
+}
+
+/** Asks for one serving's figures when the product database has none. Returns the nutrition, or null. */
+function askNutrition(name) {
+  const typed = prompt(`No nutrition is on file for "${name}".\nType the four numbers for ONE serving from its label, with spaces between:\ncalories  protein  carbs  fat\n\nFor example: 160 7 29 1`);
+  if (typed === null) return null;
+  const numbers = typed.trim().split(/[\s,]+/).map(Number);
+  if (numbers.length !== 4 || numbers.some(n => !(n >= 0 && n <= 5000))) { showToast('That needs four numbers: calories, protein, carbs, fat.', 'error'); return null; }
+  const [calories, protein, carbs, fat] = numbers;
+  return { calories, protein, carbs, fat, serving: '' };
+}
+
+async function atePantryProduct(index) {
+  const item = getKrogerPantry()[index];
+  if (!item || !item.upc) return;
+  let facts = null;
+  try {
+    const res = await fetch(`${API_BASE}/api/barcode/nutrition?code=${encodeURIComponent(item.upc)}`);
+    if (res.ok) facts = (await res.json()).nutrition;
+  } catch (_) { /* asked for by hand below */ }
+  if (!facts) {
+    facts = askNutrition(item.name);
+    if (!facts) return;
+    // Remembered with the barcode, so it is only typed once.
+    fetch(`${API_BASE}/api/barcode`, {
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ code: item.upc, name: item.name, size: item.size, ingredient: item.ingredient || '', nutrition: facts }),
+    }).catch(() => {});
+  }
+  const servings = askServings(item.name, facts);
+  if (servings !== null) await logEaten(item.name, servings, facts);
+}
+
+async function ateRecipe(slug) {
+  const recipe = getRecipes()[slug];
+  if (!recipe) return;
+  const whole = getRecipeNutrition(recipe);
+  const portions = recipe.servings || 1;
+  // An estimate: only the ingredients the app has figures for are counted.
+  const facts = { calories: whole.cal / portions, protein: whole.protein / portions, carbs: whole.carb / portions, fat: whole.fat / portions,
+                  serving: `estimate, ${whole.matched} of ${whole.total} ingredients counted` };
+  const servings = askServings(recipe.name, facts);
+  if (servings !== null) await logEaten(recipe.name, servings, facts);
 }
 
 /** Rename a product in the pantry. A scanned one is also remembered, so its barcode gives the new name from then on. */

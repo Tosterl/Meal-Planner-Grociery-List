@@ -28,3 +28,6 @@ _c.js
 # Product names remembered for scanned barcodes (personal data, kept per install)
 barcodes.json
 pantry_snapshot.json
+
+# The key that links this app to Gym Log (a secret, kept per install)
+gym_log_link.json

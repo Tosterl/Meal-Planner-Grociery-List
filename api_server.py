@@ -36,7 +36,8 @@ BASE_DIR = Path(__file__).parent
 sys.path.insert(0, str(BASE_DIR))
 
 from mealplanner.pantry import clean_snapshot, load_snapshot, save_snapshot
-from mealplanner import barcodes
+from mealplanner import barcodes, gymlog
+from mealplanner.nutrition import clean_nutrition
 from kroger_api import (
     search_product, search_alternatives, clean_ingredient_query,
     compute_packages_needed,
@@ -216,6 +217,10 @@ class KrogerAPIHandler(BaseHTTPRequestHandler):
             self._json_response(load_snapshot())
         elif path == "/api/barcode":
             self._handle_barcode_lookup(params)
+        elif path == "/api/barcode/nutrition":
+            self._handle_barcode_nutrition(params)
+        elif path == "/api/gym-log":
+            self._json_response({"linked": gymlog.load_link() is not None})
         elif path == "/api/plan":
             self._handle_plan_get()
         elif path == "/api/recipes":
@@ -259,6 +264,8 @@ class KrogerAPIHandler(BaseHTTPRequestHandler):
             self._handle_pantry_snapshot_save(body)
         elif path == "/api/barcode":
             self._handle_barcode_remember(body)
+        elif path == "/api/ate":
+            self._handle_ate(body)
         elif path == "/api/store":
             self._handle_store_set(body)
         elif path == "/api/publish":
@@ -375,11 +382,34 @@ class KrogerAPIHandler(BaseHTTPRequestHandler):
             data = json.loads(body) if body else {}
             code = barcodes.clean_code(data.get("code"))
             product = barcodes.clean_product(data.get("name"), data.get("size"), data.get("ingredient"))
+            if data.get("nutrition") is not None:   # typed in because the database had none
+                product["nutrition"] = clean_nutrition(data["nutrition"])
         except (json.JSONDecodeError, ValueError, AttributeError) as problem:
             self._error(f"Not saved: {problem}")
             return
-        barcodes.remember(code, product)
+        product = barcodes.remember_details(code, product)
         self._json_response({"code": code, "found": True, "source": "remembered", **barcodes.with_label(product)})
+
+    def _handle_barcode_nutrition(self, params):
+        """One serving's calories and macros for a barcode (kept on file, else Open Food Facts)."""
+        try:
+            self._json_response(barcodes.nutrition_for(params.get("code", [""])[0]))
+        except ValueError as problem:
+            self._error(str(problem))
+
+    def _handle_ate(self, body):
+        """Pass something that was eaten on to Gym Log, so its macro totals fill in."""
+        try:
+            entry = gymlog.clean_entry(json.loads(body) if body else None)
+        except (json.JSONDecodeError, ValueError) as problem:
+            self._error(f"Not logged: {problem}")
+            return
+        try:
+            gymlog.send_food(entry, gymlog.load_link())
+        except gymlog.GymLogError as problem:
+            self._error(f"Not logged: {problem}", 502)
+            return
+        self._json_response({"ok": True, "logged": entry})
 
     def _handle_pantry_remove(self, params):
         """Remove an item from pantry by index."""
