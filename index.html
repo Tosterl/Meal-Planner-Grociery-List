@@ -2101,10 +2101,16 @@ textarea { resize: vertical; min-height: 60px; }
 <div id="barcode-scanner" style="display:none;position:fixed;inset:0;z-index:3000;background:#000;flex-direction:column;">
   <div style="position:relative;flex:1;min-height:0;overflow:hidden;">
     <video id="barcode-video" playsinline muted autoplay style="width:100%;height:100%;object-fit:cover;"></video>
-    <div id="barcode-frame" style="position:absolute;left:8%;right:8%;top:35%;height:24%;border:3px solid rgba(255,255,255,.85);border-radius:14px;box-shadow:0 0 0 2000px rgba(0,0,0,.35);transition:border-color .15s;"></div>
+    <style>
+      @keyframes barcode-sweep { from { top: 6%; } to { top: 94%; } }
+      #barcode-line { position:absolute;left:4%;right:4%;height:2px;background:#ff3b30;box-shadow:0 0 8px 1px rgba(255,59,48,.8);animation:barcode-sweep 1.6s ease-in-out infinite alternate; }
+    </style>
+    <div id="barcode-frame" style="position:absolute;top:50%;left:50%;width:min(84%,60vh);aspect-ratio:1;transform:translate(-50%,-50%);border:3px solid rgba(255,255,255,.85);border-radius:14px;box-shadow:0 0 0 2000px rgba(0,0,0,.35);transition:border-color .15s;overflow:hidden;">
+      <div id="barcode-line"></div>
+    </div>
   </div>
   <div style="background:#111;color:#fff;padding:14px 16px calc(14px + env(safe-area-inset-bottom));">
-    <div id="barcode-status" style="font-size:1rem;min-height:2.6em;">Hold a barcode inside the box.</div>
+    <div id="barcode-status" style="font-size:1rem;min-height:3.9em;">Hold a barcode inside the box.</div>
     <div style="display:flex;gap:10px;margin-top:8px;">
       <button class="btn btn-secondary" style="flex:1" onclick="typeBarcodeByHand()">Type the number</button>
       <button class="btn btn-primary" style="flex:1" onclick="closeBarcodeScanner()">Done</button>
@@ -6395,8 +6401,8 @@ async function addKrogerProductToPantry(index) {
 // ═══════════════════════════════════════════════════
 //  BARCODE SCAN — photo of a barcode -> product in the pantry
 // ═══════════════════════════════════════════════════
-// A photo is used (not live video) because the camera stream needs https and
-// this app is usually reached over plain http at home.
+// Reading from a photo: the fallback for when a live camera is not allowed
+// (plain http). The live scanner is further down.
 const BARCODE_FORMATS = ['ean_13', 'upc_a', 'upc_e', 'ean_8'];
 const BARCODE_PHOTO_LONGEST_SIDE = 1600;
 
@@ -6525,7 +6531,11 @@ const SCAN_EVERY_MS = 200;
 // A barcode still in view is the same item, however long it is held there.
 // To count a second one of the same product, move it out of the box and back.
 const OUT_OF_VIEW_MS = 1500;
-const scanner = { stream: null, timer: null, busy: false, lastCode: '', lastSeen: 0, detector: null, canvas: null };
+// After this long with nothing read, the status line offers tips.
+const SCAN_TIPS_AFTER_MS = 6000;
+const SCAN_READY_TEXT = 'Hold a barcode inside the box.';
+const SCAN_TIPS_TEXT = 'Still looking. Hold it about a hand away so the bars are sharp, face them at the camera, and tilt away from glare.';
+const scanner = { stream: null, timer: null, busy: false, lastCode: '', lastSeen: 0, lookingSince: 0, detector: null, canvas: null };
 
 const liveCameraAllowed = () => window.isSecureContext && navigator.mediaDevices && navigator.mediaDevices.getUserMedia;
 
@@ -6544,18 +6554,32 @@ async function readBarcodeFromFrame(video) {
     const found = await scanner.detector.detect(video);
     return found.length ? found[0].rawValue : null;
   }
-  // Only the middle band is searched (the box on screen): faster, and it will
-  // not pick up a second barcode elsewhere in view.
+  // The bundled reader only reads bars that run up and down, and cans usually
+  // have theirs printed sideways, so each frame is tried both ways round.
+  return decodeScanArea(video, false) || decodeScanArea(video, true);
+}
+
+/**
+ * Copies the searched part of the frame to the work canvas, turned a quarter
+ * when asked. The searched part is the middle square: the box on screen.
+ */
+function drawScanArea(video, sideways) {
   const canvas = scanner.canvas;
-  const bandHeight = Math.round(video.videoHeight * 0.4);
-  canvas.width = video.videoWidth; canvas.height = bandHeight;
-  canvas.getContext('2d', { willReadFrequently: true })
-    .drawImage(video, 0, Math.round(video.videoHeight * 0.3), video.videoWidth, bandHeight, 0, 0, video.videoWidth, bandHeight);
+  const side = Math.min(video.videoWidth, video.videoHeight);
+  canvas.width = side;
+  canvas.height = side;
+  const pen = canvas.getContext('2d', { willReadFrequently: true });
+  if (sideways) { pen.translate(side, 0); pen.rotate(Math.PI / 2); }
+  pen.drawImage(video, (video.videoWidth - side) / 2, (video.videoHeight - side) / 2, side, side, 0, 0, side, side);
+  return canvas;
+}
+
+function decodeScanArea(video, sideways) {
   try {
-    const bitmap = new ZXing.BinaryBitmap(new ZXing.HybridBinarizer(new ZXing.HTMLCanvasElementLuminanceSource(canvas)));
-    return scanner.zxing.decode(bitmap).getText();
+    const source = new ZXing.HTMLCanvasElementLuminanceSource(drawScanArea(video, sideways));
+    return scanner.zxing.decode(new ZXing.BinaryBitmap(new ZXing.HybridBinarizer(source))).getText();
   } catch (_) {
-    return null;   // no barcode in this frame: the usual case
+    return null;   // no barcode this way round: the usual case
   }
 }
 
@@ -6571,6 +6595,7 @@ async function prepareFrameReader() {
   await loadZxing();
   scanner.zxing = new ZXing.MultiFormatReader();
   scanner.zxing.setHints(new Map([
+    [ZXing.DecodeHintType.TRY_HARDER, true],   // checks many more lines: needed for curved or shiny packs
     [ZXing.DecodeHintType.POSSIBLE_FORMATS, [ZXing.BarcodeFormat.EAN_13, ZXing.BarcodeFormat.UPC_A, ZXing.BarcodeFormat.UPC_E, ZXing.BarcodeFormat.EAN_8]],
   ]));
   scanner.canvas = document.createElement('canvas');
@@ -6582,7 +6607,11 @@ async function scanTick() {
   scanner.busy = true;
   try {
     const code = await readBarcodeFromFrame(video);
-    if (!code) return;
+    if (!code) {
+      const status = document.getElementById('barcode-status');
+      if (status.textContent === SCAN_READY_TEXT && Date.now() - scanner.lookingSince > SCAN_TIPS_AFTER_MS) setScanStatus(SCAN_TIPS_TEXT);
+      return;
+    }
     const stillInView = code === scanner.lastCode && Date.now() - scanner.lastSeen < OUT_OF_VIEW_MS;
     scanner.lastCode = code;
     scanner.lastSeen = Date.now();
@@ -6608,7 +6637,7 @@ async function openBarcodeScanner() {
   try {
     await prepareFrameReader();
     scanner.stream = await navigator.mediaDevices.getUserMedia({
-      audio: false, video: { facingMode: { ideal: 'environment' }, width: { ideal: 1280 }, height: { ideal: 720 } },
+      audio: false, video: { facingMode: { ideal: 'environment' }, width: { ideal: 1920 }, height: { ideal: 1080 } },
     });
   } catch (err) {
     console.error('openBarcodeScanner error:', err);
@@ -6620,7 +6649,8 @@ async function openBarcodeScanner() {
   video.srcObject = scanner.stream;
   overlay.style.display = 'flex';
   scanner.lastCode = '';
-  setScanStatus('Hold a barcode inside the box.');
+  scanner.lookingSince = Date.now();
+  setScanStatus(SCAN_READY_TEXT);
   scanner.timer = setInterval(scanTick, SCAN_EVERY_MS);
 }
 
