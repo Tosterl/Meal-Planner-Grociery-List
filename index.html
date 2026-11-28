@@ -1750,7 +1750,10 @@ textarea { resize: vertical; min-height: 60px; }
       </div>
     </div>
     <div class="macro-day-breakdown" style="margin-bottom:1rem;">
-      <h3 style="font-family:'Fraunces',serif;font-size:1rem;margin-bottom:0.5rem;">Hitting your protein today</h3>
+      <div style="display:flex;align-items:center;justify-content:space-between;gap:0.5rem;flex-wrap:wrap;margin-bottom:0.5rem;">
+        <h3 style="font-family:'Fraunces',serif;font-size:1rem;margin:0;">Hitting your protein today</h3>
+        <button class="btn btn-primary btn-sm" id="scan-and-log" onclick="openBarcodeScanner(SCAN_FOR.eat)" title="Scan a package and log a serving to Gym Log, without adding it to the pantry">📷 Scan and log</button>
+      </div>
       <div id="macro-gap"></div>
     </div>
     <div class="macro-day-breakdown" id="macro-day-breakdown">
@@ -6746,7 +6749,7 @@ async function scanBarcodePhoto(input) {
       code = prompt('The barcode could not be read from that photo. Try again closer and flatter, or type the number printed under the bars:');
       if (!code) return;
     }
-    await addProductByBarcode(code);
+    await handleScannedCode(code);
   } catch (err) {
     console.error('scanBarcodePhoto error:', err);
     showToast(err.message || 'The scan did not work. Try again.', 'error');
@@ -6864,9 +6867,9 @@ async function scanTick() {
     if (stillInView) return;
     if (navigator.vibrate) navigator.vibrate(60);
     setScanStatus('Looking it up...');
-    const outcome = await addProductByBarcode(code);
+    const outcome = await handleScannedCode(code);
     scanner.lastSeen = Date.now();   // the lookup took a moment; the item is still the one in view
-    setScanStatus(outcome + '  Scan the next one, or tap Done.', outcome.startsWith('Added'));
+    setScanStatus(outcome + '  Scan the next one, or tap Done.', scanWentWell(outcome));
   } catch (err) {
     console.error('scanTick error:', err);
   } finally {
@@ -6874,7 +6877,44 @@ async function scanTick() {
   }
 }
 
-async function openBarcodeScanner() {
+// The scanner does one of two jobs: stock the pantry, or log what was just eaten.
+const SCAN_FOR = { pantry: 'pantry', eat: 'eat' };
+const handleScannedCode = code => (scanner.mode === SCAN_FOR.eat ? eatProductByBarcode(code) : addProductByBarcode(code));
+const scanWentWell = outcome => /^(Added|Logged)/.test(outcome);
+
+/**
+ * "Scan it, eat it": logs a serving of the scanned product to Gym Log without
+ * putting it in the pantry. A product nobody knows is named once, and one
+ * with no nutrition on file has its label numbers typed once; both are
+ * remembered with the barcode. Returns a short line saying what happened.
+ */
+async function eatProductByBarcode(code) {
+  const res = await fetch(`${API_BASE}/api/barcode/nutrition?code=${encodeURIComponent(code)}`);
+  const answer = await res.json();
+  if (!res.ok) return answer.error || 'That is not a product barcode.';
+  let name = answer.name, facts = answer.nutrition;
+  if (!name) {
+    const product = await nameUnknownBarcode(answer.code, `Barcode ${answer.code} is not in the product database (common for store brands).`);
+    if (!product) return 'Skipped.';
+    name = product.name;
+  }
+  if (!facts) {
+    facts = askNutrition(name);
+    if (!facts) return 'Skipped.';
+    // Kept with the barcode (the server keeps the label and size it already has).
+    fetch(`${API_BASE}/api/barcode`, {
+      method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ code: answer.code, name, nutrition: facts }),
+    }).catch(() => {});
+  }
+  const servings = askServings(name, facts);
+  if (servings === null) return 'Skipped.';
+  if (!(await logEaten(name, servings, facts))) return 'Not logged.';
+  syncGymLogTargets().then(changed => { if (changed) renderMacros(); });
+  return `Logged: ${name}`;
+}
+
+async function openBarcodeScanner(mode = SCAN_FOR.pantry) {
+  scanner.mode = mode;
   if (!liveCameraAllowed()) {   // plain http: the browser will not give a live camera
     document.getElementById('barcode-photo').click();
     return;
@@ -6913,8 +6953,8 @@ async function typeBarcodeByHand() {
   const code = prompt('Type the number printed under the bars:');
   if (!code) return;
   setScanStatus('Looking it up...');
-  const outcome = await addProductByBarcode(code);
-  setScanStatus(outcome, outcome.startsWith('Added'));
+  const outcome = await handleScannedCode(code);
+  setScanStatus(outcome, scanWentWell(outcome));
 }
 
 function openSetStoreModal() {

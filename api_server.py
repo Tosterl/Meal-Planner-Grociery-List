@@ -389,7 +389,9 @@ class KrogerAPIHandler(BaseHTTPRequestHandler):
         except (json.JSONDecodeError, ValueError, AttributeError) as problem:
             self._error(f"Not saved: {problem}")
             return
-        product = barcodes.remember_details(code, product)
+        # A field sent empty was cleared on purpose (a label removed in the pantry); one not sent at all is kept.
+        cleared = [field for field in ("ingredient", "size") if field in data and not str(data[field] or "").strip()]
+        product = barcodes.remember_details(code, product, cleared=cleared)
         self._json_response({"code": code, "found": True, "source": "remembered", **barcodes.with_label(product)})
 
     def _handle_barcode_nutrition(self, params):

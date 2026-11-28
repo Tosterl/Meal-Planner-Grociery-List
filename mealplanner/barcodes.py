@@ -29,6 +29,8 @@ OPEN_FOOD_FACTS_URL = ("https://world.openfoodfacts.org/api/v2/product/{code}.js
 USER_AGENT = "MealPlannerPantry/1.0"
 LOOKUP_TIMEOUT_SECONDS = 6
 MAX_NAME_LENGTH = 120
+# What a saved product keeps when it is saved again without these.
+KEPT_UNLESS_GIVEN = ("nutrition", "ingredient", "size")
 # All-capital words up to this long are taken to be real abbreviations (BBQ, 4C).
 MAX_ACRONYM_LENGTH = 3
 
@@ -134,12 +136,16 @@ def remember(code: str, product: dict, path: Path = KNOWN_FILE) -> None:
         json.dump(known, f, indent=2, ensure_ascii=False, sort_keys=True)
 
 
-def remember_details(code: str, product: dict, path: Path = KNOWN_FILE) -> dict:
-    """Save a product's name, size and label as typed, keeping the nutrition
-    already on file for it unless new nutrition comes with it. Returns what was saved."""
+def remember_details(code: str, product: dict, path: Path = KNOWN_FILE, cleared=()) -> dict:
+    """Save a product as typed, keeping what is already on file for anything
+    not given this time: its nutrition, its "what it is" label and its size.
+    (Logging a snack by barcode sends only the name and nutrition; renaming
+    sends no nutrition. Neither should wipe the rest.) Fields named in
+    `cleared` were emptied on purpose and are not kept. Returns what was saved."""
     earlier = load_known(path).get(code, {})
-    if "nutrition" not in product and earlier.get("nutrition"):
-        product = {**product, "nutrition": earlier["nutrition"]}
+    kept = {field: earlier[field] for field in KEPT_UNLESS_GIVEN
+            if field not in cleared and earlier.get(field) and not product.get(field)}
+    product = {**product, **kept}
     remember(code, product, path)
     return product
 
