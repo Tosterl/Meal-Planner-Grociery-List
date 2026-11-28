@@ -1573,6 +1573,7 @@ textarea { resize: vertical; min-height: 60px; }
     <nav id="main-nav">
       <button class="active" data-view="recipes">Recipes</button>
       <button data-view="planner">Plan & Calendar</button>
+      <button data-view="prep">Meal Prep</button>
       <button data-view="pricing">Pricing</button>
       <button data-view="grocery">Grocery List</button>
       <button data-view="pantry">Pantry</button>
@@ -1760,6 +1761,29 @@ textarea { resize: vertical; min-height: 60px; }
       <h3 style="font-family:'Fraunces',serif;font-size:1rem;margin-bottom:0.75rem;">Weekly Overview</h3>
       <div id="macro-weekly-chart" style="display:grid;grid-template-columns:repeat(7,1fr);gap:0.5rem;"></div>
     </div>
+  </div>
+
+  <!-- ═══════════════ MEAL PREP VIEW ═══════════════ -->
+  <div id="prep-view" class="view">
+    <div class="view-header">
+      <div>
+        <h2>Meal Prep</h2>
+        <div class="subtitle">Cook a few things once and eat to your macros all week</div>
+      </div>
+      <div class="btn-group" style="align-items:center;gap:0.5rem;">
+        <button class="btn btn-secondary btn-sm" onclick="changePrepWeek(-1)" aria-label="Previous week">‹</button>
+        <span id="prep-week" style="font-weight:600;font-size:0.9rem;"></span>
+        <button class="btn btn-secondary btn-sm" onclick="changePrepWeek(1)" aria-label="Next week">›</button>
+        <select id="prep-days" onchange="setPrepDays(this.value)" aria-label="How many days to cover" style="width:auto;padding:0.35rem 0.6rem;font-size:0.82rem;"></select>
+      </div>
+    </div>
+    <div class="macro-day-breakdown">
+      <h3 style="font-family:'Fraunces',serif;font-size:1rem;margin-bottom:0.25rem;">Pick two or three to cook</h3>
+      <div style="font-size:0.8rem;color:var(--ink-muted);margin-bottom:0.5rem;">Highest protein first. The best three of different kinds are ticked for you.</div>
+      <div id="prep-recipes"></div>
+    </div>
+    <div class="macro-day-breakdown" id="prep-result" style="margin-top:1.25rem;"></div>
+    <div id="prep-containers"></div>
   </div>
 
   <!-- ═══════════════ TONIGHT VIEW ═══════════════ -->
@@ -2909,6 +2933,7 @@ document.getElementById('main-nav').addEventListener('click', e => {
   if (view === 'recipes') renderRecipes();
   if (view === 'planner') { renderWeeklyPlan(); renderCalendar(); }
   if (view === 'pricing') renderPricing();
+  if (view === 'prep') renderPrep();
   if (view === 'grocery') generateGroceryList();
   if (view === 'pantry') renderPantry();
   if (view === 'macros') { renderMacros(); syncGymLogTargets().then(changed => { if (changed) renderMacros(); }); }
@@ -3918,6 +3943,12 @@ function generateGroceryList() {
       if(!grocery[item])grocery[item]={};
       grocery[item][unit]=(grocery[item][unit]||0)+(ing.qty||0)*scale;
     });
+  });
+  // The meal prep's daily protein add-ons (tuna, eggs, ...) for this week belong on the list too.
+  prepGroceryExtras(ws).forEach(extra => {
+    const unit = normalizeUnit(extra.unit);
+    grocery[extra.item] = grocery[extra.item] || {};
+    grocery[extra.item][unit] = (grocery[extra.item][unit] || 0) + extra.qty;
   });
 
   // Subtract pantry items (manual + Kroger products)
@@ -7585,16 +7616,17 @@ async function syncGymLogTargets() {
 
 // Quick, dairy-free ways to add protein. One entry is one serving.
 const PROTEIN_FILLERS = [
-  { name: 'Chicken breast, 6 oz cooked', calories: 280, protein: 52, carbs: 0, fat: 6 },
-  { name: 'Canned tuna, 1 can', calories: 120, protein: 26, carbs: 0, fat: 1 },
-  { name: 'Egg whites, 1 cup', calories: 125, protein: 26, carbs: 2, fat: 0 },
-  { name: 'Protein shake, 1 scoop (pea or egg white)', calories: 120, protein: 24, carbs: 3, fat: 2 },
-  { name: 'Deli turkey, 4 oz', calories: 120, protein: 22, carbs: 2, fat: 2 },
-  { name: 'Turkey jerky, 2 oz', calories: 140, protein: 22, carbs: 8, fat: 2 },
-  { name: 'Lean ground turkey, 4 oz cooked', calories: 170, protein: 22, carbs: 0, fat: 9 },
-  { name: 'Firm tofu, half a block', calories: 180, protein: 20, carbs: 4, fat: 10 },
-  { name: 'Eggs, 3 large', calories: 215, protein: 19, carbs: 1, fat: 15 },
-  { name: 'Edamame, 1 cup shelled', calories: 190, protein: 18, carbs: 14, fat: 8 },
+  // "buy" is what one serving takes off the shelf, for the grocery list.
+  { name: 'Chicken breast, 6 oz cooked', calories: 280, protein: 52, carbs: 0, fat: 6, buy: { item: 'chicken breast', qty: 0.5, unit: 'lb' } },
+  { name: 'Canned tuna, 1 can', calories: 120, protein: 26, carbs: 0, fat: 1, buy: { item: 'canned tuna', qty: 1, unit: 'can' } },
+  { name: 'Egg whites, 1 cup', calories: 125, protein: 26, carbs: 2, fat: 0, buy: { item: 'liquid egg whites', qty: 1, unit: 'cup' } },
+  { name: 'Protein shake, 1 scoop (pea or egg white)', calories: 120, protein: 24, carbs: 3, fat: 2, buy: { item: 'dairy-free protein powder', qty: 1, unit: 'scoop' } },
+  { name: 'Deli turkey, 4 oz', calories: 120, protein: 22, carbs: 2, fat: 2, buy: { item: 'deli turkey', qty: 4, unit: 'oz' } },
+  { name: 'Turkey jerky, 2 oz', calories: 140, protein: 22, carbs: 8, fat: 2, buy: { item: 'turkey jerky', qty: 2, unit: 'oz' } },
+  { name: 'Lean ground turkey, 4 oz cooked', calories: 170, protein: 22, carbs: 0, fat: 9, buy: { item: 'ground turkey', qty: 0.33, unit: 'lb' } },
+  { name: 'Firm tofu, half a block', calories: 180, protein: 20, carbs: 4, fat: 10, buy: { item: 'firm tofu', qty: 0.5, unit: 'block' } },
+  { name: 'Eggs, 3 large', calories: 215, protein: 19, carbs: 1, fat: 15, buy: { item: 'eggs', qty: 3, unit: '' } },
+  { name: 'Edamame, 1 cup shelled', calories: 190, protein: 18, carbs: 14, fat: 8, buy: { item: 'shelled edamame', qty: 1, unit: 'cup' } },
 ];
 const GAP_CLOSE_ENOUGH_G = 10;    // a protein gap this small is not worth chasing
 const MAX_FILLERS = 4;
@@ -7669,6 +7701,228 @@ function renderProteinGap() {
     }
   }
   box.innerHTML = lines.join('');
+}
+
+// ═══════════════════════════════════════════════════
+//  MEAL PREP — cook a few things once, eat to your macros all week
+// ═══════════════════════════════════════════════════
+// Pick two or three recipes. This works out how many batches to cook so every
+// lunch and dinner is covered, what an average day then gives against the
+// macro goals, what to add each day to close the protein gap, and the order
+// to cook in. "Put it in the plan" writes the week, and the Grocery List then
+// builds the shopping list from it (with the daily add-ons), minus the pantry.
+const PREP_KEY = 'mp2_prep';
+const PREP_MEALS = ['lunch', 'dinner'];
+const PREP_DAY_CHOICES = [3, 4, 5, 6, 7];
+const PREP_DEFAULT_PICKS = 3;
+const PREP_LISTED = 14;            // how many recipes to offer
+const FRIDGE_DAYS = 4;             // cooked food kept in the fridge is good for about this long
+const HANDS_OFF_MINUTES = 120;     // a cook this long is a slow cooker or a braise: start it first
+const getPrep = () => LS.get(PREP_KEY, null);
+const setPrep = value => LS.set(PREP_KEY, value);
+const prepUi = { days: 5, chosen: null };   // chosen: recipe slugs ticked, null until first shown
+
+/** One serving of a recipe, in the shape Gym Log takes. */
+function servingMacros(recipe) {
+  const whole = getRecipeNutrition(recipe), portions = recipe.servings || 1;
+  return { calories: whole.cal / portions, protein: whole.protein / portions, carbs: whole.carb / portions, fat: whole.fat / portions };
+}
+
+/** Lunch and dinner recipes with nutrition figures, most protein per serving first. */
+function prepCandidates() {
+  const recipes = getRecipes(), blocked = getBlocked();
+  return Object.keys(recipes)
+    .filter(slug => !blocked.includes(slug) && getRecipeNutrition(recipes[slug]).cal > 0
+      && (recipes[slug].meal_types || ['dinner']).some(meal => PREP_MEALS.includes(meal)))
+    .map(slug => ({ slug, recipe: recipes[slug], per: servingMacros(recipes[slug]) }))
+    .sort((a, b) => b.per.protein - a.per.protein);
+}
+
+/** The best few by protein that are not the same kind of dish twice (no two pastas). */
+function pickPrepRecipes(candidates, count = PREP_DEFAULT_PICKS) {
+  const picks = [], kinds = new Set();
+  for (const candidate of candidates) {
+    if (picks.length === count) break;
+    const own = [...getRecipeCategories(candidate.recipe)];
+    if (own.some(kind => kinds.has(kind))) continue;
+    picks.push(candidate);
+    own.forEach(kind => kinds.add(kind));
+  }
+  for (const candidate of candidates) {   // too few different kinds: fill up with the next best
+    if (picks.length >= count) break;
+    if (!picks.includes(candidate)) picks.push(candidate);
+  }
+  return picks;
+}
+
+/**
+ * The prep plan for `chosen` recipes over `days` days.
+ *   slots:   every lunch and dinner, which recipe it is, and whether that meal is a fresh cook or a leftover
+ *   batches: per recipe, how many times to cook it and how many containers that makes
+ *   average: what an average day's two meals give
+ *   addOns:  what to add each day to close the protein gap (suggestFillers)
+ */
+function buildPrepPlan(chosen, days, goals) {
+  const eaten = chosen.map(() => 0);
+  const slots = [];
+  for (let day = 0; day < days; day++) {
+    PREP_MEALS.forEach((meal, position) => {
+      // Taking turns means lunch and dinner on one day are different recipes whenever there are two or more.
+      const pick = (day * PREP_MEALS.length + position) % chosen.length;
+      const portions = chosen[pick].recipe.servings || 1;
+      slots.push({ day, meal, pick, fresh: eaten[pick] % portions === 0 });
+      eaten[pick] += 1;
+    });
+  }
+  const batches = chosen.map((candidate, index) => {
+    const portions = candidate.recipe.servings || 1;
+    const cooks = Math.ceil(eaten[index] / portions);
+    return { ...candidate, eaten: eaten[index], cooks, containers: cooks * portions, spare: cooks * portions - eaten[index] };
+  });
+  const total = field => slots.reduce((sum, slot) => sum + chosen[slot.pick].per[field], 0);
+  const average = { calories: Math.round(total('calories') / days), protein: Math.round(total('protein') / days) };
+  const addOns = suggestFillers(goals.protein - average.protein, goals.cal - average.calories);
+  return { days, slots, batches, average, addOns, goals };
+}
+
+/** Longest first, so the slow cooker runs while the quick dishes are made. */
+function prepCookOrder(batches) {
+  const minutes = batch => (batch.recipe.prep_time || 0) + (batch.recipe.cook_time || 0);
+  return [...batches].sort((a, b) => minutes(b) - minutes(a))
+    .map(batch => ({ name: batch.recipe.name, minutes: minutes(batch), handsOff: (batch.recipe.cook_time || 0) >= HANDS_OFF_MINUTES, cooks: batch.cooks }));
+}
+
+function currentPrepPlan() {
+  const candidates = prepCandidates();
+  if (prepUi.chosen === null) prepUi.chosen = pickPrepRecipes(candidates).map(candidate => candidate.slug);
+  const chosen = candidates.filter(candidate => prepUi.chosen.includes(candidate.slug));
+  return { candidates, plan: chosen.length ? buildPrepPlan(chosen, prepUi.days, getMacroGoals()) : null };
+}
+
+function togglePrepRecipe(slug) {
+  prepUi.chosen = prepUi.chosen.includes(slug) ? prepUi.chosen.filter(other => other !== slug) : [...prepUi.chosen, slug];
+  renderPrep();
+}
+function setPrepDays(days) { prepUi.days = Number(days); renderPrep(); }
+function changePrepWeek(direction) { changeWeek(direction); renderPrep(); }
+
+/** Writes the prep plan into the week shown: lunch and dinner for the days covered. Other meals are left alone. */
+function applyPrepPlan() {
+  const { plan } = currentPrepPlan();
+  if (!plan) return;
+  const weekPlan = getPlan();
+  const dayKey = day => formatDate(new Date(currentWeekStart.getTime() + day * 86400000));
+  const taken = plan.slots.filter(slot => weekPlan[`${dayKey(slot.day)}-${slot.meal}`]).length;
+  if (taken && !confirm(`${taken} of these lunches and dinners already have something planned. Replace them with the prep plan?`)) return;
+  for (const slot of plan.slots) {
+    const name = plan.batches[slot.pick].recipe.name;
+    // A plain name is a cook (its ingredients go on the grocery list); "(leftover)" eats from that batch.
+    weekPlan[`${dayKey(slot.day)}-${slot.meal}`] = slot.fresh ? name : `${name} (leftover)`;
+  }
+  setPlan(weekPlan);
+  setPrep({
+    weekStart: formatDate(currentWeekStart), days: plan.days,
+    containers: plan.batches.map(batch => ({ name: batch.recipe.name, total: batch.containers, left: batch.containers, per: batch.per })),
+    addOns: plan.addOns.picks.map(filler => filler.name),
+  });
+  renderWeeklyPlan();
+  renderPrep();
+  showToast('Prep plan is in the week. The Grocery List now has everything to buy.', 'success');
+}
+
+/** One container eaten: logged to Gym Log and taken off the count. */
+async function atePrepContainer(index) {
+  const prep = getPrep();
+  const container = prep && prep.containers[index];
+  if (!container || container.left <= 0) return;
+  if (!(await logEaten(container.name, 1, container.per))) return;
+  container.left -= 1;
+  setPrep(prep);
+  renderPrep();
+}
+
+function clearPrep() {
+  if (!confirm('Forget this prep and its container counts? The week plan itself is not changed.')) return;
+  setPrep(null);
+  renderPrep();
+}
+
+const prepMacroText = per => `${Math.round(per.protein)} g protein · ${Math.round(per.calories)} cal`;
+
+function renderPrep() {
+  const { candidates, plan } = currentPrepPlan();
+  const weekEnd = new Date(currentWeekStart.getTime() + 6 * 86400000);
+  const short = date => date.toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
+  document.getElementById('prep-week').textContent = `${short(currentWeekStart)} – ${short(weekEnd)}`;
+  document.getElementById('prep-days').innerHTML = PREP_DAY_CHOICES.map(days => `<option value="${days}" ${days === prepUi.days ? 'selected' : ''}>${days} days</option>`).join('');
+
+  document.getElementById('prep-recipes').innerHTML = candidates.length
+    ? candidates.slice(0, PREP_LISTED).map(candidate => {
+      const minutes = (candidate.recipe.prep_time || 0) + (candidate.recipe.cook_time || 0);
+      return `<label class="macro-meal-row" style="cursor:pointer;">
+        <span class="macro-meal-name"><input type="checkbox" ${prepUi.chosen.includes(candidate.slug) ? 'checked' : ''} onchange="togglePrepRecipe(decodeURIComponent('${encJs(candidate.slug)}'))" style="margin-right:0.5rem;">${esc(candidate.recipe.name)}</span>
+        <span class="macro-meal-stat" style="color:var(--ink-muted);white-space:nowrap;">${prepMacroText(candidate.per)} · serves ${candidate.recipe.servings || 1}${minutes ? ` · ${minutes} min` : ''}</span>
+      </label>`;
+    }).join('')
+    : '<div style="color:var(--ink-muted);">No lunch or dinner recipes with nutrition figures yet.</div>';
+
+  document.getElementById('prep-result').innerHTML = plan ? prepPlanHtml(plan) : '<div style="color:var(--ink-muted);">Tick at least one recipe above.</div>';
+  renderPrepContainers();
+}
+
+function prepPlanHtml(plan) {
+  const { goals, average, addOns } = plan;
+  const withAddOns = { protein: average.protein + addOns.protein, calories: average.calories + addOns.calories };
+  const gap = Math.max(0, goals.protein - average.protein);
+  const cookLines = prepCookOrder(plan.batches).map((step, index) =>
+    `<li><strong>${esc(step.name)}</strong>${step.cooks > 1 ? ` (cook it ${step.cooks} times, or one batch ${step.cooks} times the size)` : ''}${step.minutes ? `, about ${step.minutes} min` : ''}${step.handsOff ? ' — mostly hands-off, so start it first' : (index === 0 ? ' — start with this one' : '')}</li>`).join('');
+  return `
+    <h3 style="font-family:'Fraunces',serif;font-size:1rem;margin:0 0 0.5rem;">What to cook</h3>
+    ${plan.batches.map(batch => `<div class="macro-meal-row">
+      <span class="macro-meal-name">${esc(batch.recipe.name)}</span>
+      <span class="macro-meal-stat" style="white-space:nowrap;">${batch.cooks > 1 ? `${batch.cooks} batches` : '1 batch'} = ${batch.containers} containers${batch.spare ? ` (${batch.spare} spare)` : ''} · ${prepMacroText(batch.per)} each</span>
+    </div>`).join('')}
+    <h3 style="font-family:'Fraunces',serif;font-size:1rem;margin:1rem 0 0.5rem;">What a day gives you</h3>
+    <div>Lunch and dinner from these: <strong>${average.protein} g protein, ${average.calories} cal</strong> against your goal of ${goals.protein} g and ${goals.cal} cal.</div>
+    ${gap <= GAP_CLOSE_ENOUGH_G
+      ? '<div style="margin-top:0.35rem;font-weight:700;color:var(--green-dark);">Protein is covered by the two meals alone.</div>'
+      : `<div style="margin-top:0.35rem;">That leaves <strong style="color:var(--gold,#d97706);">${Math.round(gap)} g of protein</strong> for breakfast and snacks. Add each day:</div>
+         ${addOns.picks.map(filler => `<div class="macro-meal-row"><span class="macro-meal-name">${esc(filler.name)}</span><span class="macro-meal-stat">${filler.protein} g protein · ${filler.calories} cal</span></div>`).join('')}
+         <div style="margin-top:0.35rem;">With those: <strong>${withAddOns.protein} g protein, ${withAddOns.calories} cal</strong> a day${withAddOns.calories > goals.cal ? ' (a little over on calories: use smaller portions of the lower-protein recipe)' : `, leaving ${goals.cal - withAddOns.calories} cal for anything else`}.</div>`}
+    <h3 style="font-family:'Fraunces',serif;font-size:1rem;margin:1rem 0 0.5rem;">Cook in this order</h3>
+    <ol style="margin:0 0 0 1.2rem;padding:0;">${cookLines}</ol>
+    ${plan.days > FRIDGE_DAYS ? `<div style="margin-top:0.5rem;font-size:0.85rem;color:var(--ink-muted);">Cooked food keeps about ${FRIDGE_DAYS} days in the fridge. Freeze the containers for day ${FRIDGE_DAYS + 1} onward, or cook the second half midweek.</div>` : ''}
+    <div style="display:flex;gap:0.5rem;flex-wrap:wrap;margin-top:1rem;">
+      <button class="btn btn-primary" onclick="applyPrepPlan()">Put it in the week plan</button>
+      <button class="btn btn-secondary" onclick="document.querySelector('[data-view=grocery]').click()">Open the grocery list</button>
+    </div>`;
+}
+
+function renderPrepContainers() {
+  const box = document.getElementById('prep-containers');
+  const prep = getPrep();
+  if (!prep) { box.innerHTML = ''; return; }
+  const left = prep.containers.reduce((sum, container) => sum + container.left, 0);
+  box.innerHTML = `<div class="macro-day-breakdown" style="margin-top:1.25rem;">
+    <h3 style="font-family:'Fraunces',serif;font-size:1rem;margin-bottom:0.5rem;">In the fridge: ${left} container${left === 1 ? '' : 's'} left</h3>
+    <div style="font-size:0.8rem;color:var(--ink-muted);margin-bottom:0.35rem;">From the prep for the week of ${esc(prep.weekStart)}. Tap when you eat one and it goes to Gym Log.</div>
+    ${prep.containers.map((container, index) => `<div class="macro-meal-row">
+      <span class="macro-meal-name">${esc(container.name)}</span>
+      <div class="macro-meal-stats">
+        <span class="macro-meal-stat">${container.left} of ${container.total} left · ${prepMacroText(container.per)}</span>
+        <button class="btn btn-ghost btn-xs" ${container.left ? '' : 'disabled'} onclick="atePrepContainer(${index})" title="Add one container to Gym Log's food for today">🍽 Ate one</button>
+      </div>
+    </div>`).join('')}
+    <button class="btn btn-ghost btn-xs" style="margin-top:0.5rem;" onclick="clearPrep()">Forget this prep</button>
+  </div>`;
+}
+
+/** What the prep's daily add-ons come to for the week being shopped, as grocery items: [{ item, unit, qty }]. */
+function prepGroceryExtras(weekStart) {
+  const prep = getPrep();
+  if (!prep || prep.weekStart !== formatDate(weekStart)) return [];
+  return (prep.addOns || []).map(name => PROTEIN_FILLERS.find(filler => filler.name === name)).filter(Boolean)
+    .map(filler => ({ item: filler.buy.item, unit: filler.buy.unit, qty: filler.buy.qty * prep.days }));
 }
 
 function openMacroGoals() {
