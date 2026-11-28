@@ -69,6 +69,42 @@ def _post(url: str, key: str, entry: dict) -> None:
         response.read()
 
 
+def _get(url: str, key: str) -> dict:
+    request = urllib.request.Request(url, headers={"X-Link-Key": key})
+    with urllib.request.urlopen(request, timeout=TIMEOUT_SECONDS) as response:
+        return json.loads(response.read().decode("utf-8"))
+
+
+def _numbers(found, fields=("calories", "protein", "carbs", "fat")) -> dict:
+    """The four macro figures out of an answer, as numbers. Raises GymLogError when they are not there."""
+    try:
+        return {field: float(found[field]) for field in fields}
+    except (KeyError, TypeError, ValueError):
+        raise GymLogError("Gym Log sent back something unexpected.") from None
+
+
+def fetch_day(day: str, link: dict | None, get=_get) -> dict:
+    """The macro targets set in Gym Log and what has been eaten on `day`:
+    {"day", "targets": {...}, "eaten": {...}}. Raises GymLogError with the reason."""
+    if not DAY_PATTERN.match(str(day)):
+        raise GymLogError("The day must look like 2026-11-15.")
+    if link is None:
+        raise GymLogError("Gym Log is not linked to the Meal Planner yet.")
+    try:
+        answer = get(f"{link['url']}/api/linked/day?day={day}", link["key"])
+    except urllib.error.HTTPError as error:
+        if error.code == 401:
+            raise GymLogError("Gym Log did not accept the link key.") from None
+        if error.code == 404:
+            raise GymLogError("Gym Log needs updating before it can share your targets.") from None
+        raise GymLogError(f"Gym Log refused (error {error.code}).") from None
+    except (urllib.error.URLError, TimeoutError, OSError, ValueError):
+        raise GymLogError("Gym Log could not be reached. Is it running?") from None
+    if not isinstance(answer, dict):
+        raise GymLogError("Gym Log sent back something unexpected.")
+    return {"day": day, "targets": _numbers(answer.get("targets")), "eaten": _numbers(answer.get("totals"))}
+
+
 def send_food(entry: dict, link: dict | None, post=_post) -> None:
     """Add one food to Gym Log's day. Raises GymLogError with the reason when it does not go through."""
     if link is None:

@@ -131,3 +131,44 @@ def test_each_way_it_can_fail_is_explained(error, words):
         gymlog.send_food(gymlog.clean_entry(ATE), {"url": "http://nas:3005", "key": "abc"}, post=_raises(error))
     with pytest.raises(gymlog.GymLogError, match="not linked"):
         gymlog.send_food(gymlog.clean_entry(ATE), None)
+
+
+# ---- Reading the targets back from Gym Log ---------------------------------------
+
+LINK = {"url": "http://nas:3005", "key": "abc"}
+GYM_DAY = {"day": "2026-11-28", "targets": {"calories": 2300, "protein": 200, "carbs": 210, "fat": 70},
+           "totals": {"calories": 850, "protein": 62.5, "carbs": 80, "fat": 30}}
+
+
+def test_targets_and_what_was_eaten_come_back_from_gym_log():
+    asked = []
+    found = gymlog.fetch_day("2026-11-28", LINK, get=lambda url, key: asked.append((url, key)) or GYM_DAY)
+    assert asked == [("http://nas:3005/api/linked/day?day=2026-11-28", "abc")]
+    assert found == {"day": "2026-11-28", "targets": {"calories": 2300.0, "protein": 200.0, "carbs": 210.0, "fat": 70.0},
+                     "eaten": {"calories": 850.0, "protein": 62.5, "carbs": 80.0, "fat": 30.0}}
+
+
+def _get_raises(error):
+    def get(url, key):
+        raise error
+    return get
+
+
+@pytest.mark.parametrize("error, words", [
+    (urllib.error.HTTPError("u", 401, "no", None, None), "did not accept the link key"),
+    (urllib.error.HTTPError("u", 404, "no", None, None), "needs updating"),
+    (urllib.error.URLError("down"), "could not be reached"),
+])
+def test_each_way_reading_can_fail_is_explained(error, words):
+    with pytest.raises(gymlog.GymLogError, match=words):
+        gymlog.fetch_day("2026-11-28", LINK, get=_get_raises(error))
+
+
+def test_reading_refuses_a_bad_day_no_link_and_a_nonsense_answer():
+    with pytest.raises(gymlog.GymLogError, match="day must look like"):
+        gymlog.fetch_day("today&x=1", LINK, get=lambda url, key: GYM_DAY)
+    with pytest.raises(gymlog.GymLogError, match="not linked"):
+        gymlog.fetch_day("2026-11-28", None)
+    for nonsense in ([], {"targets": {"calories": "lots"}}, {"targets": GYM_DAY["targets"]}):
+        with pytest.raises(gymlog.GymLogError, match="unexpected"):
+            gymlog.fetch_day("2026-11-28", LINK, get=lambda url, key: nonsense)

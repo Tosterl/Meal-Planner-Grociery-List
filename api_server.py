@@ -221,6 +221,8 @@ class KrogerAPIHandler(BaseHTTPRequestHandler):
             self._handle_barcode_nutrition(params)
         elif path == "/api/gym-log":
             self._json_response({"linked": gymlog.load_link() is not None})
+        elif path == "/api/gym-log/day":
+            self._handle_gym_log_day(params)
         elif path == "/api/plan":
             self._handle_plan_get()
         elif path == "/api/recipes":
@@ -396,6 +398,14 @@ class KrogerAPIHandler(BaseHTTPRequestHandler):
             self._json_response(barcodes.nutrition_for(params.get("code", [""])[0]))
         except ValueError as problem:
             self._error(str(problem))
+
+    def _handle_gym_log_day(self, params):
+        """The macro targets kept in Gym Log and what has been eaten on a day, for planning meals against them."""
+        try:
+            self._json_response({"linked": True, **gymlog.fetch_day(params.get("day", [""])[0], gymlog.load_link())})
+        except gymlog.GymLogError as problem:
+            # Not an error for the page: it falls back to the goals typed into the Meal Planner.
+            self._json_response({"linked": False, "reason": str(problem)})
 
     def _handle_ate(self, body):
         """Pass something that was eaten on to Gym Log, so its macro totals fill in."""

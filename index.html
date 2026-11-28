@@ -1654,6 +1654,7 @@ textarea { resize: vertical; min-height: 60px; }
       <div class="plan-header" id="plan-header"><span></span><span>Breakfast</span><span>Lunch</span><span>Dinner</span></div>
       <div class="plan-grid" id="plan-grid"></div>
 
+      <div id="week-macro-summary" style="margin-top:1.25rem;"></div>
       <div id="week-cost-summary" style="margin-top:1.25rem;"></div>
     </div>
 
@@ -1746,6 +1747,10 @@ textarea { resize: vertical; min-height: 60px; }
         </select></label>
         <button class="btn btn-primary btn-sm" onclick="saveMacroGoals()">Save Goals</button>
       </div>
+    </div>
+    <div class="macro-day-breakdown" style="margin-bottom:1rem;">
+      <h3 style="font-family:'Fraunces',serif;font-size:1rem;margin-bottom:0.5rem;">Hitting your protein today</h3>
+      <div id="macro-gap"></div>
     </div>
     <div class="macro-day-breakdown" id="macro-day-breakdown">
       <h3 style="font-family:'Fraunces',serif;font-size:1rem;margin-bottom:0.75rem;">Today's Meals</h3>
@@ -2638,7 +2643,8 @@ const SMART_CONFIG = {
   favoriteBonus: 2.0,      // Bonus for favorite recipes
   samePlanPenalty: 50,     // Heavy penalty for same-plan repeats
   categoryPenalty: 15,     // Penalty for same category in recent meals
-  categoryCooldownMeals: 4 // How many meals back to check for category repeats
+  categoryCooldownMeals: 4, // How many meals back to check for category repeats
+  proteinWeight: 12        // Most a recipe gains or loses for how much of a meal's protein share it carries
 };
 
 // Dish categories detected from tags, name, and key ingredients
@@ -2724,6 +2730,20 @@ function calculateIngredientOverlap(recipe, selectedRecipes) {
   return overlap;
 }
 
+/**
+ * Points for how much of one meal's share of the protein goal a serving
+ * carries: a meal at its full share or more gets the most, one carrying
+ * almost none loses as much. Zero for a recipe with no nutrition figures.
+ */
+function proteinScore(recipe) {
+  const nutrition = getRecipeNutrition(recipe);
+  if (!(nutrition.cal > 0)) return 0;
+  const share = getMacroGoals().protein / MEALS.length;
+  if (!(share > 0)) return 0;
+  const carried = (nutrition.protein / (recipe.servings || 1)) / share;   // 1 = a full share
+  return Math.max(-1, Math.min(1, (carried - 0.5) * 2)) * SMART_CONFIG.proteinWeight;
+}
+
 function scoreRecipe(recipe, selectedRecipes, planUsage, favs, recentCategories) {
   let score = 0;
   const name = recipe.name;
@@ -2770,6 +2790,8 @@ function scoreRecipe(recipe, selectedRecipes, planUsage, favs, recentCategories)
   if (favs.includes(slug)) {
     score += SMART_CONFIG.favoriteBonus;
   }
+
+  score += proteinScore(recipe);
 
   // Family vote weighting: crowd favorites climb, downvoted meals sink.
   // Capped so votes influence but don't dominate overlap/recency logic.
@@ -2889,7 +2911,7 @@ document.getElementById('main-nav').addEventListener('click', e => {
   if (view === 'pricing') renderPricing();
   if (view === 'grocery') generateGroceryList();
   if (view === 'pantry') renderPantry();
-  if (view === 'macros') renderMacros();
+  if (view === 'macros') { renderMacros(); syncGymLogTargets().then(changed => { if (changed) renderMacros(); }); }
   if (view === 'tonight') loadPantryIntoTonight();
 });
 
@@ -3244,11 +3266,40 @@ function renderWeeklyPlan() {
           <div class="slot-placeholder">+ add</div>
         </div>`;
       }).join('')}
+      ${dayMacroStrip(dateStr)}
     </div>`;
   }).join('');
 
   // Weekly cost summary
   renderWeekCostSummary();
+  renderWeekMacroSummary();
+}
+
+/** One line under a planned day: its calories and protein, and how far protein is from the goal. */
+function dayMacroStrip(dateStr) {
+  const { planned, goals, proteinGap, onTarget } = dayAgainstGoals(dateStr);
+  if (!planned.meals.length) return '';
+  const verdict = onTarget ? 'protein covered' : `${Math.round(proteinGap)} g protein short`;
+  return `<div class="plan-day-macros" style="grid-column:2 / -1;font-size:0.72rem;padding:0 0.25rem 0.2rem;color:${onTarget ? 'var(--green-dark)' : 'var(--gold,#d97706)'};">
+    ${planned.cal} cal · ${planned.protein} g protein of ${goals.protein} · <strong>${verdict}</strong></div>`;
+}
+
+/** Above the plan's costs: the week's average protein and calories against the goals. */
+function renderWeekMacroSummary() {
+  const box = document.getElementById('week-macro-summary');
+  const days = [];
+  for (let i = 0; i < 7; i++) {
+    const day = dayAgainstGoals(formatDate(new Date(currentWeekStart.getTime() + i * 86400000)));
+    if (day.planned.meals.length) days.push(day);
+  }
+  if (!days.length) { box.innerHTML = ''; return; }
+  const average = field => Math.round(days.reduce((sum, day) => sum + day.planned[field], 0) / days.length);
+  const goals = days[0].goals;
+  const covered = days.filter(day => day.onTarget).length;
+  box.innerHTML = `<div style="font-size:0.85rem;padding:0.6rem 0.75rem;border:1px solid var(--border);border-radius:var(--radius-sm);background:var(--bg-card);">
+    <strong>Protein:</strong> the planned days average ${average('protein')} g against your ${goals.protein} g goal
+    (${average('cal')} of ${goals.cal} calories). Protein is covered on ${covered} of ${days.length} planned day${days.length === 1 ? '' : 's'}.
+    ${covered < days.length ? 'The Macros tab shows how to close today\'s gap.' : ''}</div>`;
 }
 
 function renderWeekCostSummary() {
@@ -7077,14 +7128,74 @@ const NUTRITION_DB = {
   "brown sugar": { cal: 52, protein: 0, carb: 13.5, fat: 0, per: "tbsp" },
   "cilantro": { cal: 1, protein: 0.1, carb: 0.1, fat: 0, per: "tbsp" },
   "green onion": { cal: 5, protein: 0.3, carb: 1.1, fat: 0, per: "each" },
+  // Meat as bought (raw weight), and what one piece weighs
+  "chicken thigh": { cal: 137, protein: 22, carb: 0, fat: 4.7, per: "4oz", equiv: { count: 4 } },
+  "beef stew meat": { cal: 190, protein: 24, carb: 0, fat: 10, per: "4oz" },
+  "chuck roast": { cal: 190, protein: 24, carb: 0, fat: 10, per: "4oz" },
+  "steak": { cal: 200, protein: 24, carb: 0, fat: 11, per: "4oz" },
+  // Things recipes ask for that had no figures
+  "tomato paste": { cal: 13, protein: 0.7, carb: 3, fat: 0.1, per: "tbsp" },
+  "diced tomatoes": { cal: 90, protein: 4, carb: 20, fat: 0, per: "can", equiv: { weight: 1 / 15 } },
+  "garlic powder": { cal: 10, protein: 0.5, carb: 2.3, fat: 0, per: "tsp" },
+  "cooking oil": { cal: 120, protein: 0, carb: 0, fat: 14, per: "tbsp" },
+  "coconut cream": { cal: 792, protein: 5, carb: 16, fat: 83, per: "cup" },
+  "feta": { cal: 75, protein: 4, carb: 1.2, fat: 6, per: "oz" },
+  "dairy-free cheese": { cal: 80, protein: 1, carb: 6, fat: 6, per: "oz" },
+  "nutritional yeast": { cal: 110, protein: 14, carb: 10, fat: 1, per: "oz" },
+  "kimchi": { cal: 23, protein: 1.6, carb: 4, fat: 0.8, per: "cup" },
+  "oyster sauce": { cal: 9, protein: 0.2, carb: 2, fat: 0, per: "tbsp" },
+  "dijon mustard": { cal: 15, protein: 1, carb: 1, fat: 1, per: "tbsp" },
+  "blueberries": { cal: 84, protein: 1.1, carb: 21, fat: 0.5, per: "cup" },
+  "chia seeds": { cal: 60, protein: 2, carb: 5, fat: 4, per: "tbsp" },
+  "sesame seeds": { cal: 52, protein: 1.6, carb: 2.1, fat: 4.5, per: "tbsp" },
+  "peanuts": { cal: 828, protein: 38, carb: 24, fat: 72, per: "cup" },
+  "pearl onions": { cal: 10, protein: 0.3, carb: 2.3, fat: 0, per: "oz" },
+  "jalapeno": { cal: 4, protein: 0.1, carb: 0.9, fat: 0.1, per: "each" },
+  "protein powder": { cal: 120, protein: 24, carb: 3, fat: 2, per: "each" },      // one scoop
+  "rice vinegar": { cal: 0, protein: 0, carb: 0, fat: 0, per: "tbsp" },           // so it is not counted as rice
+  // Rice already cooked (fried rice); plain "rice" in a recipe means dry
+  "cooked rice": { cal: 206, protein: 4.3, carb: 45, fat: 0.4, per: "cup" },
 };
+
+// Recipes give pasta dry and by weight. Every shape has the same figures.
+const DRY_PASTA = { cal: 200, protein: 7, carb: 42, fat: 1, per: "2oz", equiv: { volume: 0.5 } };   // a cup of dry small pasta is about 4 oz
+for (const shape of ['pasta', 'spaghetti', 'fettuccine', 'orzo', 'macaroni', 'penne', 'angel hair', 'noodles', 'lo mein noodles', 'rice noodles']) NUTRITION_DB[shape] = DRY_PASTA;
+// Rice is listed dry too.
+Object.assign(NUTRITION_DB["rice"], { cal: 685, protein: 13, carb: 150, fat: 1 });
+Object.assign(NUTRITION_DB["brown rice"], { cal: 680, protein: 14, carb: 143, fat: 5 });
+
+// How a food measured one way converts to the way its figures are given
+// ("2 chicken breasts" when the figures are per 4 oz). Each number says how
+// many of the figure's own base units (oz for weight, fl oz for volume, one
+// for a count) make up one base unit of the other kind.
+const NUTRITION_EQUIVALENTS = {
+  "chicken breast": { count: 8 },                      // one breast is about 8 oz
+  "pork chop": { count: 6 },
+  "cheese cheddar": { volume: 0.5 }, "cheddar": { volume: 0.5 }, "mozzarella": { volume: 0.5 },   // a cup shredded is about 4 oz
+  "parmesan": { volume: 0.375 },                       // a cup grated is about 3 oz
+  "potato": { weight: 1 / 7.5 },                       // one medium potato is about 7.5 oz
+  "sweet potato": { weight: 1 / 5 },
+  "carrot": { weight: 1 / 2.2 },
+  "broccoli": { weight: 2.5 },                         // an ounce is about a third of a cup
+  "mushroom": { weight: 3.2 },
+  "spinach": { weight: 8 },                            // an ounce of leaves is about a cup
+  "celery": { count: 4 },                              // a stalk is about half a cup
+  "cabbage": { count: 64 },                            // a head is about 8 cups
+  "tomato sauce": { weight: 1 }, "salsa": { weight: 1, count: 16 }, "broth": { weight: 1 },
+};
+for (const [food, equiv] of Object.entries(NUTRITION_EQUIVALENTS)) NUTRITION_DB[food].equiv = equiv;
+
+// Seasonings and water add next to nothing; counted as known, with zeros.
+const NEGLIGIBLE_NUTRITION = { cal: 0, protein: 0, carb: 0, fat: 0, per: "each", negligible: true };
+const NEGLIGIBLE_FOODS = /\b(salt|water|pepper|oregano|thyme|rosemary|basil|parsley|seasoning|powder|flakes|bay lea(f|ves)|cinnamon|nutmeg|turmeric|vinegar|hot sauce)\b/;
 
 // Unit families for nutrition scaling — factors convert to a base unit
 // per family (weight → oz, volume → fl oz, count → each)
 const NUTRI_UNIT_FAMILIES = {
   weight: { oz: 1, lb: 16, lbs: 16, g: 0.0353, gram: 0.0353, grams: 0.0353, kg: 35.3 },
   volume: { 'fl oz': 1, floz: 1, cup: 8, tbsp: 0.5, tsp: 1/6, ml: 0.0338, l: 33.8, liter: 33.8 },
-  count: { '': 1, each: 1, piece: 1, clove: 1, slice: 1, large: 1, medium: 1, small: 1, whole: 1, can: 1, package: 1 }
+  count: { '': 1, each: 1, piece: 1, clove: 1, slice: 1, large: 1, medium: 1, small: 1, whole: 1, can: 1, package: 1,
+           bunch: 6, stalk: 1, head: 1, crown: 1, jar: 1, bag: 1, handful: 1, pinch: 1, sprig: 1, fillet: 1 }
 };
 
 function nutriUnitInfo(unit) {
@@ -7104,20 +7215,32 @@ function parseNutriBasis(per) {
 // How many multiples of the DB entry's basis the recipe qty+unit represents.
 // Returns null when the units are in different families (caller falls back
 // to legacy qty × entry behavior so numbers never get worse than before).
-function nutriScaleFactor(qty, unit, per) {
+function nutriScaleFactor(qty, unit, per, equiv) {
   const basis = parseNutriBasis(per);
   const from = nutriUnitInfo(unit);
   const to = nutriUnitInfo(basis.unit);
-  if (!from || !to || from.family !== to.family) return null;
-  return ((qty || 1) * from.toBase) / ((basis.qty || 1) * to.toBase);
+  if (!from || !to) return null;
+  const amount = (qty || 1) * from.toBase;
+  const one = (basis.qty || 1) * to.toBase;
+  if (from.family === to.family) return amount / one;
+  // A different kind of measure (a count against a weight, say): only when this food says how they compare.
+  const across = equiv && equiv[from.family];
+  return across ? (amount * across) / one : null;
 }
 
 // Tokenize an ingredient/DB-key name into normalized words: lowercase,
 // punctuation stripped, simple plurals folded ("tortillas" → "tortilla")
 // so matching happens on whole words, never raw substrings.
 function nutriWords(text) {
-  return text.toLowerCase().split(/[^a-z0-9]+/).filter(Boolean)
-    .map(w => (w.length > 3 && w.endsWith('s')) ? w.slice(0, -1) : w);
+  return text.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '')   // "jalapeño" -> "jalapeno"
+    .split(/[^a-z0-9]+/).filter(Boolean).map(singularFoodWord);
+}
+
+/** "potatoes" -> "potato", "berries" -> "berry", "thighs" -> "thigh"; short words are left alone. */
+function singularFoodWord(word) {
+  if (word.length > 4 && word.endsWith('ies')) return word.slice(0, -3) + 'y';
+  if (word.length > 4 && word.endsWith('oes')) return word.slice(0, -2);
+  return (word.length > 3 && word.endsWith('s')) ? word.slice(0, -1) : word;
 }
 
 // Find the best NUTRITION_DB entry for an ingredient name.
@@ -7141,7 +7264,10 @@ function findNutritionEntry(itemLower) {
       if (key.length < superLen) { superBest = val; superLen = key.length; }
     }
   }
-  return best || superBest;
+  if (best) return best;
+  // A seasoning must not borrow a real food's figures ("onion powder" is not an onion).
+  if (NEGLIGIBLE_FOODS.test(itemLower)) return NEGLIGIBLE_NUTRITION;
+  return superBest;
 }
 
 /** A whole recipe's nutrition from the figures its own page published for one serving, or null when it has none. */
@@ -7164,7 +7290,7 @@ function getRecipeNutrition(recipe) {
     const nutri = findNutritionEntry(ing.item.toLowerCase().trim());
     if (nutri) {
       totals.matched++;
-      let scale = nutriScaleFactor(ing.qty, ing.unit, nutri.per);
+      let scale = nutriScaleFactor(ing.qty, ing.unit, nutri.per, nutri.equiv);
       if (scale === null) { scale = ing.qty || 1; totals.unitFallbacks++; }
       totals.cal += nutri.cal * scale;
       totals.protein += nutri.protein * scale;
@@ -7433,6 +7559,118 @@ function startTimerFromModal() {
 const getMacroGoals = () => LS.get('mp2_macro_goals', { cal: 2000, protein: 150, carb: 250, fat: 65, type: 'maintain' });
 const setMacroGoals = v => LS.set('mp2_macro_goals', v);
 
+// ── Targets from Gym Log, and closing the protein gap ───────────────────
+// Gym Log is where the macro targets are set (and adjusted as weight moves).
+// When the two apps are linked, the Meal Planner uses those targets and can
+// see what has been eaten today, so the plan and the log share one set of numbers.
+const gymLog = { linked: false, eaten: null };
+
+/** Brings in today's targets and food totals from Gym Log. Resolves true when something changed on screen. */
+async function syncGymLogTargets() {
+  try {
+    const res = await fetch(`${API_BASE}/api/gym-log/day?day=${formatDate(new Date())}`);
+    const answer = await res.json();
+    if (!res.ok || !answer.linked) { const was = gymLog.linked; gymLog.linked = false; gymLog.eaten = null; return was; }
+    const goals = { cal: Math.round(answer.targets.calories), protein: Math.round(answer.targets.protein),
+                    carb: Math.round(answer.targets.carbs), fat: Math.round(answer.targets.fat), type: 'lose', fromGymLog: true };
+    const before = JSON.stringify([getMacroGoals(), gymLog]);
+    setMacroGoals(goals);
+    gymLog.linked = true;
+    gymLog.eaten = answer.eaten;
+    return JSON.stringify([getMacroGoals(), gymLog]) !== before;
+  } catch (_) {
+    return false;   // opened without the server: the goals typed in here are used
+  }
+}
+
+// Quick, dairy-free ways to add protein. One entry is one serving.
+const PROTEIN_FILLERS = [
+  { name: 'Chicken breast, 6 oz cooked', calories: 280, protein: 52, carbs: 0, fat: 6 },
+  { name: 'Canned tuna, 1 can', calories: 120, protein: 26, carbs: 0, fat: 1 },
+  { name: 'Egg whites, 1 cup', calories: 125, protein: 26, carbs: 2, fat: 0 },
+  { name: 'Protein shake, 1 scoop (pea or egg white)', calories: 120, protein: 24, carbs: 3, fat: 2 },
+  { name: 'Deli turkey, 4 oz', calories: 120, protein: 22, carbs: 2, fat: 2 },
+  { name: 'Turkey jerky, 2 oz', calories: 140, protein: 22, carbs: 8, fat: 2 },
+  { name: 'Lean ground turkey, 4 oz cooked', calories: 170, protein: 22, carbs: 0, fat: 9 },
+  { name: 'Firm tofu, half a block', calories: 180, protein: 20, carbs: 4, fat: 10 },
+  { name: 'Eggs, 3 large', calories: 215, protein: 19, carbs: 1, fat: 15 },
+  { name: 'Edamame, 1 cup shelled', calories: 190, protein: 18, carbs: 14, fat: 8 },
+];
+const GAP_CLOSE_ENOUGH_G = 10;    // a protein gap this small is not worth chasing
+const MAX_FILLERS = 4;
+const CALORIE_LEEWAY = 100;       // a filler may run this far over the calories left
+
+/**
+ * Fillers that close a protein gap, leanest first, without blowing through the
+ * calories left for the day. Returns { picks, protein, calories }.
+ */
+function suggestFillers(proteinGap, caloriesLeft) {
+  const leanest = [...PROTEIN_FILLERS].sort((a, b) => a.calories / a.protein - b.calories / b.protein);
+  const picks = [];
+  let protein = 0, calories = 0;
+  for (const filler of leanest) {
+    if (proteinGap - protein <= GAP_CLOSE_ENOUGH_G || picks.length >= MAX_FILLERS) break;
+    if (calories + filler.calories > caloriesLeft + CALORIE_LEEWAY) continue;
+    picks.push(filler);
+    protein += filler.protein;
+    calories += filler.calories;
+  }
+  return { picks, protein, calories };
+}
+
+/** How a planned day stands against the goals: { planned, proteinGap, caloriesLeft, onTarget }. */
+function dayAgainstGoals(dateStr) {
+  const planned = getDayMacros(dateStr);
+  const goals = getMacroGoals();
+  const proteinGap = Math.max(0, goals.protein - planned.protein);
+  return { planned, goals, proteinGap, caloriesLeft: goals.cal - planned.cal, onTarget: proteinGap <= GAP_CLOSE_ENOUGH_G };
+}
+
+/** Sends a filler to Gym Log as eaten today (one serving). */
+async function ateFiller(index) {
+  const filler = PROTEIN_FILLERS[index];
+  if (filler && await logEaten(filler.name, 1, filler)) {
+    if (await syncGymLogTargets()) renderMacros();
+  }
+}
+
+/** The "close the gap" block for today on the Macros tab. */
+function renderProteinGap() {
+  const box = document.getElementById('macro-gap');
+  const today = dayAgainstGoals(formatDate(new Date()));
+  const { goals, planned } = today;
+  // Where today really stands: what has been eaten if that is more than the plan (or there is no plan).
+  const eaten = gymLog.eaten;
+  const protein = Math.max(planned.protein, eaten ? eaten.protein : 0);
+  const calories = Math.max(planned.cal, eaten ? eaten.calories : 0);
+  const gap = Math.max(0, goals.protein - protein);
+  const lines = [];
+  lines.push(gymLog.linked
+    ? `<div style="font-size:0.8rem;color:var(--ink-muted);">Targets come from Gym Log. Eaten so far today: <strong>${Math.round(eaten.calories)} cal, ${Math.round(eaten.protein)} g protein</strong>.</div>`
+    : `<div style="font-size:0.8rem;color:var(--ink-muted);">Gym Log is not linked, so these are the goals set here.</div>`);
+  lines.push(`<div style="margin-top:0.35rem;">Today's plan gives <strong>${planned.protein} g</strong> of your ${goals.protein} g protein and ${planned.cal} of ${goals.cal} calories.</div>`);
+  if (gap <= GAP_CLOSE_ENOUGH_G) {
+    lines.push(`<div style="margin-top:0.5rem;font-weight:700;color:var(--green-dark);">Protein is covered today.</div>`);
+  } else {
+    const { picks, protein: added, calories: addedCalories } = suggestFillers(gap, goals.cal - calories);
+    lines.push(`<div style="margin-top:0.5rem;font-weight:700;color:var(--gold,#d97706);">${Math.round(gap)} g of protein short.</div>`);
+    if (picks.length) {
+      lines.push(`<div style="font-size:0.85rem;margin:0.35rem 0;">The leanest dairy-free ways to close it (adds ${added} g for ${addedCalories} cal):</div>`);
+      lines.push(picks.map(filler => `<div class="macro-meal-row">
+          <span class="macro-meal-name">${esc(filler.name)}</span>
+          <div class="macro-meal-stats">
+            <span class="macro-meal-stat" style="color:var(--blue);">${filler.protein}g P</span>
+            <span class="macro-meal-stat" style="color:var(--accent);">${filler.calories} cal</span>
+            <button class="btn btn-ghost btn-xs" onclick="ateFiller(${PROTEIN_FILLERS.indexOf(filler)})" title="Add this to Gym Log's food for today">🍽 Ate</button>
+          </div>
+        </div>`).join(''));
+    } else {
+      lines.push(`<div style="font-size:0.85rem;">There are not enough calories left today to add more. Tomorrow, start with a higher-protein breakfast.</div>`);
+    }
+  }
+  box.innerHTML = lines.join('');
+}
+
 function openMacroGoals() {
   const panel = document.getElementById('macro-goals-panel');
   const goals = getMacroGoals();
@@ -7524,7 +7762,8 @@ function renderMacros() {
   // Goal type label
   const typeLabels = { lose: 'Weight Loss', maintain: 'Maintenance', gain: 'Muscle Gain' };
   document.getElementById('macros-subtitle').textContent =
-    `${typeLabels[goals.type] || 'Custom'} plan — ${goals.cal} cal target`;
+    `${typeLabels[goals.type] || 'Custom'} plan — ${goals.cal} cal target` + (gymLog.linked ? ' (from Gym Log)' : '');
+  renderProteinGap();
 
   // Render rings
   const dashboard = document.getElementById('macro-dashboard');
@@ -7682,6 +7921,9 @@ async function syncFromServer(attempt = 1) {
         console.log('[Sync] No plan found on server');
       }
     } catch(e) { console.log('[Sync] Plan sync failed:', e.message); }
+
+    // Macro targets live in Gym Log; bring them in so the plan is measured against the same numbers.
+    if (await syncGymLogTargets()) { renderWeeklyPlan(); renderMacros(); }
 
   } catch {
     // Server not running — retry if we have attempts left
