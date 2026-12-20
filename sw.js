@@ -9,7 +9,7 @@
  *  - API calls (/api/*) and cross-origin (Supabase, Kroger images, fonts):
  *    never intercepted — pass through to the network.
  */
-const CACHE = 'mp2-shell-v2';
+const CACHE = 'mp2-shell-v3';
 const SHELL = ['./', './index.html', './vote.html', './manifest.webmanifest', './icon.svg',
   './vendor/fonts/fraunces-latin.woff2', './vendor/fonts/outfit-latin.woff2', './vendor/fonts/jetbrains-mono-latin.woff2'];
 
