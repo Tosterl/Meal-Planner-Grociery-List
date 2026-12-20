@@ -1,0 +1,145 @@
+{
+  "created": "2026-12-20T13:41:05.696211",
+  "week_start": "2026-12-14",
+  "days": [
+    {
+      "day": "Monday",
+      "date": "2026-12-14",
+      "meals": {
+        "breakfast": {
+          "name": "Breakfast Burrito",
+          "servings": 4
+        },
+        "lunch": {
+          "name": "Breakfast Burrito (leftover)",
+          "servings": 1,
+          "is_leftover": true
+        },
+        "dinner": {
+          "name": "Chicken Stir Fry",
+          "servings": 4
+        }
+      }
+    },
+    {
+      "day": "Tuesday",
+      "date": "2026-12-15",
+      "meals": {
+        "breakfast": {
+          "name": "Overnight Oats",
+          "servings": 4
+        },
+        "lunch": {
+          "name": "Chicken Stir Fry (leftover)",
+          "servings": 1,
+          "is_leftover": true
+        },
+        "dinner": {
+          "name": "Chicken Stir Fry (leftover)",
+          "servings": 1,
+          "is_leftover": true
+        }
+      }
+    },
+    {
+      "day": "Wednesday",
+      "date": "2026-12-16",
+      "meals": {
+        "breakfast": {
+          "name": "Overnight Oats (leftover)",
+          "servings": 1,
+          "is_leftover": true
+        },
+        "lunch": {
+          "name": "Chicken Stir Fry (leftover)",
+          "servings": 1,
+          "is_leftover": true
+        },
+        "dinner": {
+          "name": "Slow Cooker Beef Stew",
+          "servings": 4
+        }
+      }
+    },
+    {
+      "day": "Thursday",
+      "date": "2026-12-17",
+      "meals": {
+        "breakfast": {
+          "name": "Savory Oatmeal",
+          "servings": 4
+        },
+        "lunch": {
+          "name": "Honey Garlic Chicken",
+          "servings": 4
+        },
+        "dinner": {
+          "name": "Slow Cooker Beef Stew (leftover)",
+          "servings": 1,
+          "is_leftover": true
+        }
+      }
+    },
+    {
+      "day": "Friday",
+      "date": "2026-12-18",
+      "meals": {
+        "breakfast": {
+          "name": "Breakfast Burrito",
+          "servings": 4
+        },
+        "lunch": {
+          "name": "Breakfast Burrito (leftover)",
+          "servings": 1,
+          "is_leftover": true
+        },
+        "dinner": {
+          "name": "Slow Cooker Beef Stew (leftover)",
+          "servings": 1,
+          "is_leftover": true
+        }
+      }
+    },
+    {
+      "day": "Saturday",
+      "date": "2026-12-19",
+      "meals": {
+        "breakfast": {
+          "name": "Overnight Oats",
+          "servings": 4
+        },
+        "lunch": {
+          "name": "Honey Garlic Chicken (leftover)",
+          "servings": 1,
+          "is_leftover": true
+        },
+        "dinner": {
+          "name": "Slow Cooker Beef Stew (leftover)",
+          "servings": 1,
+          "is_leftover": true
+        }
+      }
+    },
+    {
+      "day": "Sunday",
+      "date": "2026-12-20",
+      "meals": {
+        "breakfast": {
+          "name": "Overnight Oats (leftover)",
+          "servings": 1,
+          "is_leftover": true
+        },
+        "lunch": {
+          "name": "Honey Garlic Chicken (leftover)",
+          "servings": 1,
+          "is_leftover": true
+        },
+        "dinner": {
+          "name": "Slow Cooker Beef Stew (leftover)",
+          "servings": 1,
+          "is_leftover": true
+        }
+      }
+    }
+  ]
+}
