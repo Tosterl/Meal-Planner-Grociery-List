@@ -159,3 +159,22 @@ Zero-dependency CLI alternative. `python planner.py --help` for usage.
 - Create a `urls.txt` with your go-to recipe URLs, then `python scraper.py bulk urls.txt --dairy-free --save`
 - Update prices in the Pricing tab as you shop for accurate cost tracking
 - Stock your pantry first — your grocery list shrinks dramatically
+
+## Where your data is kept
+
+When the page is opened from the server (the NAS, or `python api_server.py` on a PC):
+
+| What | Kept in | Notes |
+| --- | --- | --- |
+| Recipes | `recipes/*.json` | Every add, edit, import and delete in the page is sent to the server. A delete reaches every device (`deleted_recipes.json`). |
+| The meal plan you edit | `plan_state.json` | Saved as you go, one slot at a time. Every device shows the same plan. |
+| Published plans | `plans/plan_*.json` | Written by **Publish**. Each day carries its real date and the file records the week it was published for. |
+| Pantry | `pantry_snapshot.json` | The only pantry file. A device holding an old copy cannot overwrite a newer one. `pantry.json` is no longer used. |
+
+A change made while the server cannot be reached waits in the browser and is sent the next time the page is open with the server in reach.
+
+**Publish and Skylight.** Publish saves a dated plan and rewrites `meal-plan.ics` on the server, then tries to send both to GitHub, which is where Skylight reads the calendar. A PC copy of the repo uses git. The copy on the NAS has no git, so it sends the two files through GitHub's web API with an access token: put `GITHUB_TOKEN=` (a fine-grained token for this one repository with "Contents: Read and write") in the `.env` in its data folder and restart it. Without a token, Publish says "Saved here, but not sent to GitHub" and Skylight does not change. The weekly GitHub job keeps a week you already published and only generates a plan when you have not.
+
+**The grocery list for other programs** (`/api/grocery-list`) covers the published week only, and lists under `missing_recipes` any planned meal whose recipe is not saved on the server.
+
+**Who can use it.** Anyone who can open the page on the home network can use everything, including sending to the Kroger cart. The server refuses requests under a foreign site name, more than 150 items in one cart request, and any quantity outside 1 to 24.

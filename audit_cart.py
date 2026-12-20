@@ -31,6 +31,7 @@ BASE_DIR = Path(__file__).parent
 sys.path.insert(0, str(BASE_DIR))
 
 import recipe_calculator as rc
+from mealplanner import planstate
 from mealplanner import (
     categorize,
     list_recipes,
@@ -58,7 +59,9 @@ def build_recipe_lookup() -> dict[str, dict]:
 
 
 def load_kroger_pantry() -> list[dict]:
-    pantry_file = BASE_DIR / "pantry.json"
+    # The pantry the page keeps current. (An older second file, pantry.json,
+    # counted items again on every confirm and is no longer read.)
+    pantry_file = BASE_DIR / "pantry_snapshot.json"
     if not pantry_file.exists():
         return []
     try:
@@ -85,20 +88,9 @@ def collect_meals_for_window(plan: dict, days: int) -> list[str]:
     today = datetime.now().date()
     end = today + timedelta(days=days)
 
-    # plan format: { days: [{ day: "Monday", meals: { breakfast: {name: "..."} } }] }
-    # The plan also has a "created" date — use it to anchor the week
-    created_str = plan.get("created", "")
-    try:
-        anchor = datetime.fromisoformat(created_str.split("T")[0]).date()
-    except (ValueError, IndexError):
-        anchor = today
-
-    # Find the Monday at/before the anchor
-    anchor -= timedelta(days=anchor.weekday())
-
+    # Each day's real date, read the same way the calendar and grocery list read it.
     recipes_in_window = []
-    for i, day in enumerate(plan.get("days", [])):
-        day_date = anchor + timedelta(days=i)
+    for day_date, day in planstate.dated_days(plan, today):
         if day_date < today or day_date >= end:
             continue
         for meal_data in day.get("meals", {}).values():

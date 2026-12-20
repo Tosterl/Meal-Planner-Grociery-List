@@ -18,6 +18,7 @@ import re
 from datetime import datetime
 from pathlib import Path
 
+from .files import WRITE_LOCK, write_json_atomic
 from .labels import label_covers
 from .units import normalize_unit
 
@@ -68,8 +69,31 @@ def load_snapshot(path: Path = SNAPSHOT_FILE) -> dict:
 
 
 def save_snapshot(snapshot: dict, path: Path = SNAPSHOT_FILE) -> None:
-    with open(path, "w", encoding="utf-8") as f:
-        json.dump(snapshot, f, indent=2, ensure_ascii=False)
+    write_json_atomic(path, snapshot)
+
+
+class StalePantry(Exception):
+    """The page sent a pantry based on a copy that another device has since replaced."""
+
+    def __init__(self, current: dict):
+        super().__init__("The pantry was changed on another device")
+        self.current = current
+
+
+def save_if_current(snapshot: dict, based_on, path: Path = SNAPSHOT_FILE) -> dict:
+    """Save a checked snapshot unless it was built on an out-of-date copy.
+
+    `based_on` is the "updated" stamp of the copy the page last received, or
+    None from a page that does not say (older pages), which is accepted as
+    before. Raises StalePantry holding the current pantry when a different
+    device saved in between, so one device cannot wipe another's changes.
+    """
+    with WRITE_LOCK:
+        current = load_snapshot(path)
+        if based_on is not None and current["updated"] and based_on != current["updated"]:
+            raise StalePantry(current)
+        save_snapshot(snapshot, path)
+    return snapshot
 
 
 def _phrase_position(words: list, phrase: list) -> int:

@@ -72,6 +72,22 @@ COUNT_UNITS = {
     "leaf": 1.0, "leaves": 1.0,
 }
 
+# A recipe that asks for "2 cans" wants two of the product, whatever the can weighs.
+CONTAINER_UNITS = frozenset(
+    "can cans jar jars bottle bottles bag bags box boxes carton cartons tub tubs "
+    "container containers packet packets pkg package packages pk pack packs".split())
+
+# Parts of a whole item, and roughly how many come in one (a head of garlic,
+# a bunch of celery, a loaf of bread). "3 cloves" against a product sold as
+# "1 ct" is one head, not three.
+PORTIONS_PER_WHOLE = {
+    "clove": 10, "cloves": 10,
+    "stalk": 8, "stalks": 8,
+    "slice": 16, "slices": 16,
+    "sprig": 10, "sprigs": 10,
+    "leaf": 10, "leaves": 10,
+}
+
 
 # ────────────────────────────────────────────────────────────────────────────
 # Ingredient bridges — convert from "count" or "volume" to weight/volume for
@@ -306,8 +322,25 @@ def packages_needed(
         n_qty, n_unit = parse_amount(part)
         if n_qty is None or n_qty <= 0:
             continue
+
+        # "2 can" means two of the product. A multipack ("4 ct", "6 pk") covers that many.
+        if n_unit in CONTAINER_UNITS:
+            matched_any = True
+            per_package = p_base if p_family == "count" and p_base >= 1 else 1
+            best = max(best, math.ceil(n_qty / per_package))
+            continue
+
         n_base, n_family = to_base(n_qty, n_unit)
         if n_base is None:
+            continue
+
+        # A part of a whole item against a product sold as one whole item
+        # ("3 clove" garlic, "1 ct"): one item holds several parts. Tried after
+        # the ingredient bridge below when the package is sold by weight.
+        if n_unit in PORTIONS_PER_WHOLE and p_family == "count":
+            matched_any = True
+            per_package = PORTIONS_PER_WHOLE[n_unit] if p_base == 1 else p_base
+            best = max(best, math.ceil(n_qty / per_package))
             continue
 
         # Same family — direct comparison

@@ -11,6 +11,8 @@ from datetime import datetime, timedelta
 from collections import defaultdict
 from pathlib import Path
 
+from mealplanner import planstate
+from mealplanner.files import write_json_atomic
 from mealplanner import (
     BASE_DIR,
     RECIPES_DIR,
@@ -224,9 +226,14 @@ def generate_plan(days: int = 7, meals: list[str] = None, strategy: str = "rando
         for meal in meals:
             meal_slots.append({"day_index": i, "day_name": day_name, "meal": meal})
 
-    # Initialize days structure
+    # Initialize days structure. Each day carries its real date, starting on the
+    # Monday on or after today (the weekly job runs on Sunday for the week ahead),
+    # so the calendar, grocery list and audit all read the same week.
+    first_day = planstate.monday_on_or_after(datetime.now().date())
+    plan["week_start"] = first_day.isoformat()
     for i in range(days):
-        plan["days"].append({"day": DAYS_OF_WEEK[i % 7], "meals": {}})
+        when = first_day + timedelta(days=i)
+        plan["days"].append({"day": DAYS_OF_WEEK[when.weekday()], "date": when.isoformat(), "meals": {}})
 
     leftover_count = 0
 
@@ -320,8 +327,7 @@ def generate_plan(days: int = 7, meals: list[str] = None, strategy: str = "rando
     # Save plan
     timestamp = datetime.now().strftime("%Y-%m-%d_%H%M%S")
     plan_file = PLANS_DIR / f"plan_{timestamp}.json"
-    with open(plan_file, "w", encoding="utf-8") as f:
-        json.dump(plan, f, indent=2)
+    write_json_atomic(plan_file, plan)
 
     print_plan(plan)
     print(f"\n💾 Plan saved to: {plan_file.name}")
@@ -408,13 +414,16 @@ def grocery_sections(plan: dict, scale: float = 1.0) -> list:
 def shopping_list(plan: dict, pantry_snapshot: dict, scale: float = 1.0) -> dict:
     """The grocery list with what is already in the pantry taken off.
 
-    Returns {"sections": [...as grocery_sections...], "in_pantry": ["Olive Oil", ...]}
-    where in_pantry names the items left out because they are at home.
+    Returns {"sections": [...as grocery_sections...], "in_pantry": ["Olive Oil", ...], "missing": [...]}
+    where in_pantry names the items left out because they are at home and
+    missing names the planned meals whose recipe is not saved here.
     """
     from mealplanner.pantry import subtract_pantry
-    grocery, _missing = collect_grocery(plan, scale)
+    grocery, missing = collect_grocery(plan, scale)
     still_needed, covered = subtract_pantry(grocery, pantry_snapshot)
-    return {"sections": _sections_of(still_needed), "in_pantry": sorted(item.title() for item in covered)}
+    return {"sections": _sections_of(still_needed), "in_pantry": sorted(item.title() for item in covered),
+            # Meals with no saved recipe add no ingredients; leftovers are expected to have none.
+            "missing": sorted({name for name in missing if "(leftover)" not in name})}
 
 
 def _sections_of(grocery: dict) -> list:
@@ -518,25 +527,15 @@ def export_calendar_ics(plan: dict, filepath: Path, timezone: str = "America/New
         "dinner": "🍽️",
     }
 
-    # Get start date from plan or use next Monday
-    created = plan.get("created", datetime.now().isoformat())
-    try:
-        start_date = datetime.fromisoformat(created.split("T")[0])
-    except:
-        start_date = datetime.now()
-
-    # Find next Monday if not already Monday
-    days_until_monday = (7 - start_date.weekday()) % 7
-    if days_until_monday == 0 and start_date.weekday() != 0:
-        days_until_monday = 7
-    start_date = start_date + timedelta(days=days_until_monday)
+    # Each day's real date (plans from before dates were kept are laid out from the next Monday).
+    dated = planstate.dated_days(plan)
+    first_day = planstate.week_of(plan)[0]
+    start_date = datetime.combine(first_day, datetime.min.time())
 
     # Timestamp for DTSTAMP (when this file was generated)
     now_stamp = datetime.now().strftime("%Y%m%dT%H%M%SZ")
 
-    uid_counter = 0
-    for i, day in enumerate(plan.get("days", [])):
-        current_date = start_date + timedelta(days=i)
+    for current_date, day in dated:
         date_str = current_date.strftime("%Y%m%d")
 
         for meal, recipe_data in day.get("meals", {}).items():
@@ -547,8 +546,8 @@ def export_calendar_ics(plan: dict, filepath: Path, timezone: str = "America/New
             start_time, end_time = meal_times.get(meal, ("1200", "1300"))
             emoji = meal_emoji.get(meal, "🍴")
 
-            uid_counter += 1
-            uid = f"mealplan-{date_str}-{meal}-{uid_counter}@mealplanner"
+            # The same slot keeps the same UID across publishes, so a calendar updates the event instead of doubling it.
+            uid = f"mealplan-{date_str}-{meal}@mealplanner"
 
             summary = f"{emoji} {meal.capitalize()}: {recipe_name}"
 
@@ -601,7 +600,7 @@ def export_calendar_ics(plan: dict, filepath: Path, timezone: str = "America/New
                     desc_parts.append("")
                     desc_parts.append(f"Source: {recipe['source_url']}")
 
-            description = "\\n".join(desc_parts)
+            description = "\\n".join(ics_text(part) for part in desc_parts)
 
             event_lines = [
                 "BEGIN:VEVENT",
@@ -609,7 +608,7 @@ def export_calendar_ics(plan: dict, filepath: Path, timezone: str = "America/New
                 f"DTSTAMP:{now_stamp}",
                 f"DTSTART;TZID={timezone}:{date_str}T{start_time}00",
                 f"DTEND;TZID={timezone}:{date_str}T{end_time}00",
-                f"SUMMARY:{summary}",
+                f"SUMMARY:{ics_text(summary)}",
                 f"DESCRIPTION:{description}",
             ]
             if recipe and recipe.get("image_url"):
@@ -671,8 +670,31 @@ def export_calendar_ics(plan: dict, filepath: Path, timezone: str = "America/New
 
     lines.append("END:VCALENDAR")
 
-    with open(filepath, "w", encoding="utf-8") as f:
-        f.write("\r\n".join(lines))
+    with open(filepath, "w", encoding="utf-8", newline="") as f:
+        f.write("\r\n".join(folded for line in lines for folded in ics_fold(line)) + "\r\n")
+
+
+def ics_text(value) -> str:
+    """Text made safe for a calendar field: commas, semicolons, backslashes and
+    line breaks inside a recipe step would otherwise cut the event short."""
+    text = str(value).replace("\\", "\\\\").replace(";", "\\;").replace(",", "\\,")
+    return text.replace("\r\n", "\\n").replace("\n", "\\n").replace("\r", "\\n")
+
+
+def ics_fold(line: str) -> list:
+    """One calendar line cut into pieces of at most 75 bytes, as the format requires
+    (continuation pieces start with a space). Never cuts inside a character."""
+    pieces, current, size = [], "", 0
+    for char in line:
+        width = len(char.encode("utf-8"))
+        limit = 75 if not pieces else 74      # continuation lines give one byte to the leading space
+        if size + width > limit:
+            pieces.append(current)
+            current, size = "", 0
+        current += char
+        size += width
+    pieces.append(current)
+    return [pieces[0]] + [" " + piece for piece in pieces[1:]]
 
 
 def export_grocery_markdown(grocery: dict, sections: dict, filepath: Path, scale: float = 1.0):

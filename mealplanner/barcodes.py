@@ -18,6 +18,7 @@ import urllib.error
 import urllib.request
 from pathlib import Path
 
+from .files import WRITE_LOCK, write_json_atomic
 from . import labels
 from .nutrition import nutrition_from_open_food_facts
 
@@ -130,10 +131,10 @@ def load_known(path: Path = KNOWN_FILE) -> dict:
 
 
 def remember(code: str, product: dict, path: Path = KNOWN_FILE) -> None:
-    known = load_known(path)
-    known[code] = product
-    with open(path, "w", encoding="utf-8") as f:
-        json.dump(known, f, indent=2, ensure_ascii=False, sort_keys=True)
+    with WRITE_LOCK:   # read and write as one step, so two scans at once cannot drop each other's product
+        known = load_known(path)
+        known[code] = product
+        write_json_atomic(path, known, sort_keys=True)
 
 
 def remember_details(code: str, product: dict, path: Path = KNOWN_FILE, cleared=()) -> dict:

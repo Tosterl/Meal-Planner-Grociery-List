@@ -66,6 +66,13 @@ def step_generate_plan(days: int = 7, strategy: str = "smart") -> dict | None:
         print("  ❌ No recipes found. Add some first: python planner.py add")
         return None
 
+    from planner import load_latest_plan
+    from mealplanner import planstate
+    latest = load_latest_plan()
+    if planstate.household_week_is_set(latest):
+        print(f"  ✅ Keeping the plan already published for the week of {latest['week_start']}")
+        return latest
+
     plan = generate_plan(days=days, strategy=strategy)
 
     if plan:

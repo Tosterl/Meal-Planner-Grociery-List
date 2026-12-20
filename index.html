@@ -4,7 +4,12 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Meal Planner Pro</title>
-<link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,400;0,9..144,600;0,9..144,700;1,9..144,400&family=Outfit:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+/* The three typefaces are served by the app itself (vendor/fonts, SIL Open Font License), so opening it calls no outside site. */
+@font-face { font-family: "Fraunces"; font-style: normal; font-weight: 400 700; font-display: swap; src: url("vendor/fonts/fraunces-latin.woff2") format("woff2"); }
+@font-face { font-family: "Outfit"; font-style: normal; font-weight: 300 700; font-display: swap; src: url("vendor/fonts/outfit-latin.woff2") format("woff2"); }
+@font-face { font-family: "JetBrains Mono"; font-style: normal; font-weight: 400 500; font-display: swap; src: url("vendor/fonts/jetbrains-mono-latin.woff2") format("woff2"); }
+</style>
 <style>
 :root {
   --bg: #faf8f4;
@@ -328,6 +333,7 @@ main { max-width: 1280px; margin: 0 auto; padding: 1.5rem 2rem 3rem; }
 
 .filter-btn:hover { border-color: var(--accent); color: var(--accent); }
 .filter-btn.active { background: var(--accent); color: white; border-color: var(--accent); }
+.filter-btn.filter-more { border-style: dashed; }
 
 /* ═══ MODALS ═══ */
 .modal-overlay {
@@ -986,24 +992,31 @@ textarea { resize: vertical; min-height: 60px; }
 
 .picker-item-text .picker-tags { font-size: 0.7rem; color: var(--ink-muted); }
 
+.btn-danger-quiet { color: var(--red); margin-left: auto; }
+.btn-danger-quiet:hover { background: rgba(192,57,43,0.12); }
+
 /* ═══ TOAST ═══ */
 .toast {
   position: fixed;
   bottom: 1.5rem;
   left: 50%;
-  transform: translateX(-50%) translateY(80px);
+  transform: translateX(-50%) translateY(12px);
   background: var(--bg-hero);
   color: #faf8f4;
-  padding: 0.65rem 1.3rem;
+  padding: 0.7rem 1.3rem;
   border-radius: 10px;
-  font-size: 0.82rem;
+  font-size: 0.9rem;
   font-weight: 500;
+  line-height: 1.35;
+  max-width: min(34rem, calc(100vw - 2rem));
   z-index: 300;
-  transition: transform 0.25s ease;
+  opacity: 0;
+  visibility: hidden;
+  transition: transform 0.25s ease, opacity 0.25s ease, visibility 0s linear 0.25s;
   pointer-events: none;
 }
 
-.toast.show { transform: translateX(-50%) translateY(0); }
+.toast.show { transform: translateX(-50%) translateY(0); opacity: 1; visibility: visible; transition-delay: 0s; }
 .toast.toast-success { background: var(--green-dark); }
 .toast.toast-error { background: var(--red); }
 .toast.toast-warning { background: var(--gold); color: #1b1710; }
@@ -1084,8 +1097,7 @@ textarea { resize: vertical; min-height: 60px; }
 }
 .last-plan-pill.warn .dot { background: var(--gold); }
 .last-plan-pill.warn { background: rgba(196,154,46,0.15); border-color: rgba(196,154,46,0.35); color: #fde8b8; }
-.last-plan-pill.stale .dot { background: var(--red); animation: pulse 2s ease-in-out infinite; }
-.last-plan-pill.stale { background: rgba(192,57,43,0.18); border-color: rgba(192,57,43,0.4); color: #f9c4be; }
+.last-plan-pill { cursor: default; }
 @keyframes pulse {
   0%, 100% { opacity: 1; }
   50% { opacity: 0.5; }
@@ -1477,8 +1489,20 @@ textarea { resize: vertical; min-height: 60px; }
 @media (max-width: 768px) {
   .header-inner { padding: 0.6rem 0.75rem; flex-wrap: wrap; gap: 0.5rem; }
   /* Wrap nav tabs onto multiple rows so all 8 are visible without scrolling */
-  nav { width: 100%; justify-content: center; flex-wrap: wrap; gap: 0.25rem; row-gap: 0.3rem; }
-  nav button { font-size: 0.72rem; padding: 0.4rem 0.65rem; min-height: 36px; white-space: nowrap; flex: 0 1 auto; }
+  .logo { font-size: 1.1rem; flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+  nav { width: 100%; order: 5; justify-content: center; flex-wrap: wrap; gap: 0.15rem; }
+  nav button { font-size: 0.8rem; padding: 0.4rem 0.6rem; min-height: 44px; white-space: nowrap; flex: 1 1 auto; }
+  .wide-only { display: none; }
+  .theme-toggle { min-width: 44px; min-height: 44px; justify-content: center; }
+  /* How long ago the plan was published only matters while planning. */
+  .last-plan-pill { display: none !important; }
+  body[data-view="planner"] .last-plan-pill.shown { display: inline-flex !important; order: 6; margin: 0 auto; }
+  .filter-btn { min-height: 40px; padding: 0.4rem 0.8rem; font-size: 0.82rem; }
+  /* Thumb-sized controls and readable small print on a phone. */
+  .card-action-btn, .planner-tab, .cal-nav-btn, .pantry-quick-btn { min-width: 44px; min-height: 44px; }
+  .slot-clear { min-width: 40px; min-height: 40px; }
+  .kroger-pantry-card .btn, .kroger-pantry-card button { min-width: 44px; min-height: 44px; font-size: 0.8rem; }
+  .tag, body .slot-label, body .slot-cost, body .store-name, body .savings-badge, body .kroger-pantry-card .kroger-pantry-meta, body .ring-unit { font-size: 0.75rem; }
   main { padding: 0.75rem; }
   .recipe-grid { grid-template-columns: repeat(auto-fill, minmax(160px, 1fr)); }
   .plan-day { grid-template-columns: 70px 1fr; }
@@ -1531,11 +1555,11 @@ textarea { resize: vertical; min-height: 60px; }
   .cal-meal-chip { font-size: 0.62rem; padding: 0.1rem 0.25rem; }
 
   /* Toast moves above sticky bottom controls */
-  .toast { bottom: 5.5rem !important; left: 0.5rem !important; right: 0.5rem !important; max-width: none !important; }
+  .toast { bottom: 5.5rem; left: 0.5rem; right: 0.5rem; max-width: none; transform: translateY(12px); text-align: center; }
+  .toast.show { transform: translateY(0); }
 }
 
 @media (max-width: 480px) {
-  nav button { font-size: 0.66rem; padding: 0.35rem 0.5rem; min-height: 34px; }
   .recipe-grid { grid-template-columns: 1fr; }
   .macro-dashboard { grid-template-columns: 1fr; }
   .pantry-grid { grid-template-columns: repeat(auto-fill, minmax(130px, 1fr)); }
@@ -1565,17 +1589,17 @@ textarea { resize: vertical; min-height: 60px; }
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#1b1710">
 </head>
-<body>
+<body data-view="recipes">
 
 <header>
   <div class="header-inner">
     <div class="logo"><span class="logo-icon">🍽️</span> Meal Planner Pro</div>
     <nav id="main-nav">
       <button class="active" data-view="recipes">Recipes</button>
-      <button data-view="planner">Plan & Calendar</button>
+      <button data-view="planner">Plan<span class="wide-only"> &amp; Calendar</span></button>
       <button data-view="prep">Meal Prep</button>
       <button data-view="pricing">Pricing</button>
-      <button data-view="grocery">Grocery List</button>
+      <button data-view="grocery">Grocery<span class="wide-only"> List</span></button>
       <button data-view="pantry">Pantry</button>
       <button data-view="macros">Macros</button>
       <button data-view="tonight">Tonight?</button>
@@ -1701,7 +1725,7 @@ textarea { resize: vertical; min-height: 60px; }
         <button class="btn btn-secondary btn-sm" id="cooked-today-btn" onclick="markTodaysMealsCooked()" title="Subtract today's recipes from pantry">🍴 Cooked Today</button>
         <button class="btn btn-secondary btn-sm" onclick="openPantrySweep()" title="Mark items you've used up">🧹 Sweep</button>
         <button class="btn btn-secondary btn-sm" onclick="importKrogerPantry()">📁 Import File</button>
-        <button class="btn btn-secondary btn-sm" onclick="clearPantry()">Clear All</button>
+        <button class="btn btn-ghost btn-sm btn-danger-quiet" onclick="clearPantry()" title="Remove every item from the pantry">Empty the pantry…</button>
       </div>
     </div>
     <div class="kroger-search-bar">
@@ -2627,11 +2651,21 @@ function safeUrl(u){ u = String(u ?? '').trim(); return /^https?:\/\//i.test(u) 
 function encJs(s){ return encodeURIComponent(String(s ?? '')).replace(/'/g,'%27'); }
 
 const getRecipes = () => LS.get('mp2_recipes', {});
-const setRecipes = v => LS.set('mp2_recipes', v);
+// Central recipe write point: what changed is noted for the server (typeof guard: defined later in script).
+const setRecipes = v => {
+  const before = getRecipes();
+  LS.set('mp2_recipes', v);
+  if (typeof noteRecipeChanges === 'function') noteRecipeChanges(before, v);
+};
 const getPlan = () => LS.get('mp2_plan', {});
 // Central plan write point — every plan mutation goes through here, so the
-// debounced cloud auto-push hooks in once (typeof guard: defined later in script).
-const setPlan = v => { LS.set('mp2_plan', v); if (typeof schedulePlanPush === 'function') schedulePlanPush(); };
+// server copy and the debounced cloud auto-push hook in once.
+const setPlan = v => {
+  const before = getPlan();
+  LS.set('mp2_plan', v);
+  if (typeof notePlanChanges === 'function') notePlanChanges(before, v);
+  if (typeof schedulePlanPush === 'function') schedulePlanPush();
+};
 
 // ── Deleted-recipe tombstones: keeps deleted bundled recipes deleted across
 // reloads (loadBundledRecipes re-seeds on every load). Intentional re-adds
@@ -2927,6 +2961,7 @@ function getRecipeCost(recipe, store) {
 // ═══════════════════════════════════════════════════
 document.getElementById('main-nav').addEventListener('click', e => {
   const btn = e.target.closest('button[data-view]');
+  if (btn) document.body.dataset.view = btn.dataset.view;
   if (!btn) return;
   const view = btn.dataset.view;
   document.querySelectorAll('.view').forEach(v => v.classList.remove('active'));
@@ -2948,6 +2983,9 @@ document.getElementById('main-nav').addEventListener('click', e => {
 // ═══════════════════════════════════════════════════
 let tagFilter = null;
 
+const TOP_TAGS = 10;        // tag chips shown before "More tags"
+let showAllTags = false;
+
 function renderRecipes() {
   const recipes = getRecipes();
   const keys = Object.keys(recipes).sort();
@@ -2961,8 +2999,19 @@ function renderRecipes() {
   const fb = document.getElementById('tag-filters');
   fb.innerHTML = '';
   if (allTags.size) {
-    fb.innerHTML = `<button class="filter-btn ${!tagFilter?'active':''}" onclick="tagFilter=null;renderRecipes()">All</button>`
-      + [...allTags].sort().map(t => `<button class="filter-btn ${tagFilter===t?'active':''}" onclick="tagFilter=decodeURIComponent('${encJs(t)}');renderRecipes()">${esc(t)}</button>`).join('');
+    // Most tags come from imported sites and sit on a single recipe ("fall chicken dinner").
+    // The ones shared by the most recipes are shown; the rest wait behind "More tags".
+    const uses = {};
+    keys.forEach(k => (recipes[k].tags||[]).forEach(t => { uses[t] = (uses[t] || 0) + 1; }));
+    const ranked = [...allTags].sort((a, b) => uses[b] - uses[a] || a.localeCompare(b));
+    const main = ranked.filter(t => uses[t] >= 2).slice(0, TOP_TAGS);
+    if (tagFilter && !main.includes(tagFilter)) main.push(tagFilter);     // the tag in use is never hidden
+    const rest = ranked.filter(t => !main.includes(t)).sort();
+    const chip = t => `<button class="filter-btn ${tagFilter===t?'active':''}" aria-pressed="${tagFilter===t}" onclick="tagFilter=decodeURIComponent('${encJs(t)}');renderRecipes()">${esc(t)}</button>`;
+    fb.innerHTML = `<button class="filter-btn ${!tagFilter?'active':''}" aria-pressed="${!tagFilter}" onclick="tagFilter=null;renderRecipes()">All</button>`
+      + main.map(chip).join('')
+      + (rest.length ? `<button class="filter-btn filter-more" aria-expanded="${showAllTags}" onclick="showAllTags=!showAllTags;renderRecipes()">${showAllTags ? 'Fewer tags' : `More tags (${rest.length})`}</button>` : '')
+      + (showAllTags ? rest.map(chip).join('') : '');
   }
 
   const filtered = keys.filter(k => !tagFilter || (recipes[k].tags||[]).includes(tagFilter));
@@ -3094,8 +3143,8 @@ function showDetail(slug) {
 
   // Timer buttons
   const timerBtns = (r.prep_time || r.cook_time) ? `<div class="modal-section" style="display:flex;gap:0.5rem;flex-wrap:wrap;">
-    ${r.prep_time ? `<button class="btn btn-secondary btn-sm" onclick="startTimer(decodeURIComponent('${encJs(r.name + ' — Prep')}'),${r.prep_time})">⏱ Prep Timer (${r.prep_time}m)</button>` : ''}
-    ${r.cook_time ? `<button class="btn btn-secondary btn-sm" onclick="startTimer(decodeURIComponent('${encJs(r.name + ' — Cook')}'),${r.cook_time})">🔥 Cook Timer (${r.cook_time}m)</button>` : ''}
+    ${r.prep_time ? `<button class="btn btn-secondary btn-sm" onclick="startTimer(decodeURIComponent('${encJs(r.name + ' — Prep')}'),${Number(r.prep_time) || 0})">⏱ Prep Timer (${Number(r.prep_time) || 0}m)</button>` : ''}
+    ${r.cook_time ? `<button class="btn btn-secondary btn-sm" onclick="startTimer(decodeURIComponent('${encJs(r.name + ' — Cook')}'),${Number(r.cook_time) || 0})">🔥 Cook Timer (${Number(r.cook_time) || 0}m)</button>` : ''}
     <button class="btn btn-ghost btn-sm" onclick="openTimerModal()">Custom Timer</button>
   </div>` : `<div class="modal-section"><button class="btn btn-ghost btn-sm" onclick="openTimerModal()">⏱ Set Timer</button></div>`;
 
@@ -4375,17 +4424,21 @@ async function publishToCalendar() {
     const res = await fetch(`${API_BASE}/api/publish`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ plan })
+      body: JSON.stringify({ plan, week_start: formatDate(currentWeekStart) })
     });
     const data = await res.json();
 
-    if (data.ok) {
+    if (data.ok && data.pushed === false) {
+      // Saved on this server only. Skylight reads GitHub, so it has not changed: not a green tick.
+      showToast(data.message, 'warning');
+    } else if (data.ok) {
       showToast(data.message || 'Published! Skylight will update soon.', 'success');
     } else {
       showToast(data.error || 'Publish failed', 'error');
     }
+    if (data.ok && typeof refreshLastPlanPill === 'function') refreshLastPlanPill();
   } catch (err) {
-    showToast('Could not connect to API server. Is api_server.py running?', 'error');
+    showToast('Could not reach the Meal Planner server, so nothing was published.', 'error');
   } finally {
     btn.innerHTML = originalText;
     btn.classList.remove('btn-loading');
@@ -4397,11 +4450,17 @@ async function publishToCalendar() {
 // ═══════════════════════════════════════════════════
 function openModal(id){document.getElementById(id).classList.add('active');document.body.style.overflow='hidden';}
 function closeModal(id){document.getElementById(id).classList.remove('active');document.body.style.overflow='';}
+let _toastTimer = null;
 function showToast(msg, type='') {
   const t=document.getElementById('toast');
   t.textContent=msg;
   t.className='toast show' + (type ? ` toast-${type}` : '');
-  setTimeout(()=>{ t.className='toast'; },2400);
+  // Errors and warnings are announced at once; the time on screen grows with the length of the message.
+  t.setAttribute('role', type === 'error' || type === 'warning' ? 'alert' : 'status');
+  const serious = type === 'error' || type === 'warning';
+  const stay = Math.min(12000, Math.max(serious ? 6000 : 2600, String(msg).length * 70));
+  clearTimeout(_toastTimer);   // an earlier message must not hide this one early
+  _toastTimer = setTimeout(()=>{ t.className='toast'; }, stay);
 }
 
 document.addEventListener('keydown',e=>{if(e.key==='Escape'){closeModal('detail-modal');closeModal('edit-modal');closeModal('url-import-modal');closeModal('pantry-modal');closeModal('timer-modal');closePicker();}});
@@ -4415,9 +4474,24 @@ function openUrlImportModal() {
   openModal('url-import-modal');
 }
 
+// The page behind a recipe address. With a server (the NAS) the server fetches it, so no
+// outside relay sees what is imported. The copy with no server still uses the public relay.
+async function recipePageFor(url) {
+  if (API_TOKEN) {
+    const res = await fetch(`${API_BASE}/api/fetch-page`, {
+      method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ url }),
+    });
+    if (res.status !== 404) {
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || 'That page could not be fetched');
+      return { text: async () => data.html };
+    }
+  }
+  return fetch(`https://api.allorigins.win/raw?url=${encodeURIComponent(url)}`);
+}
+
 async function scrapeRecipeFromURL(url) {
-  const proxyUrl = `https://api.allorigins.win/raw?url=${encodeURIComponent(url)}`;
-  const response = await fetch(proxyUrl);
+  const response = await recipePageFor(url);
   const html = await response.text();
 
   const jsonLdMatch = html.match(/<script[^>]*type="application\/ld\+json"[^>]*>([\s\S]*?)<\/script>/gi);
@@ -4637,7 +4711,9 @@ function removePantryItem(item) {
 }
 
 function clearPantry() {
-  if (!confirm('Clear all pantry items?')) return;
+  const count = Object.keys(getPantry()).length;
+  if (!count) { showToast('There are no hand-entered pantry items to remove'); return; }
+  if (!confirm(`Remove all ${count} hand-entered pantry items? This cannot be undone.`)) return;
   setPantry({});
   renderPantry();
   showToast('Pantry cleared');
@@ -5507,8 +5583,15 @@ async function pushPantrySnapshot() {
     const res = await fetch(`${API_BASE}/api/pantry/snapshot`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ manual: getPantry(), kroger: getKrogerPantry() }),
+      body: JSON.stringify({ manual: getPantry(), kroger: getKrogerPantry(), based_on: LS.get(PANTRY_SNAPSHOT_MARK, '') || null }),
     });
+    if (res.status === 409) {
+      // Another device saved the pantry since this one last looked. Its copy is kept; this change was not.
+      const refused = await res.json();
+      if (refused.current) adoptPantrySnapshot(refused.current);
+      showToast('The pantry was changed on another device. Showing the latest, so make your last change again.', 'warning');
+      return;
+    }
     if (!res.ok) return;
     const saved = await res.json();
     if (saved.updated) LS.set(PANTRY_SNAPSHOT_MARK, saved.updated);
@@ -5527,15 +5610,233 @@ async function pullPantrySnapshot() {
       if (haveLocal) pushPantrySnapshot();
       return;
     }
-    if (server.updated <= seenHere) return;   // nothing newer than what this device already has
-    // Written straight to storage (not through setPantry) so adopting the
-    // server's copy does not immediately send it back.
-    LS.set('mp2_pantry', server.manual || {});
-    LS.set('mp2_kroger_pantry', server.kroger || []);
-    LS.set(PANTRY_SNAPSHOT_MARK, server.updated);
-    if (typeof renderPantry === 'function') renderPantry();
+    if (server.updated === seenHere) return;   // this device already holds exactly that copy
+    adoptPantrySnapshot(server);
   } catch (_) { /* no server reachable */ }
 }
+
+// Written straight to storage (not through setPantry) so taking up the
+// server's copy does not immediately send it back.
+function adoptPantrySnapshot(server) {
+  LS.set('mp2_pantry', server.manual || {});
+  LS.set('mp2_kroger_pantry', server.kroger || []);
+  LS.set(PANTRY_SNAPSHOT_MARK, server.updated);
+  if (typeof renderPantry === 'function') renderPantry();
+}
+
+// ═══════════════════════════════════════════════════
+//  HOUSEHOLD COPY — recipes and the meal plan are kept on the server
+// ═══════════════════════════════════════════════════
+// Both used to live only in this browser's storage: clearing the browser lost
+// them, the backups never saw them, and each device had its own. Every change
+// is now noted in an "outbox" kept in storage and sent to the server, which
+// holds the household's copy. The outbox survives a reload or a dropped
+// connection, so a change made offline still arrives. Opened without a server
+// (file:// or the public copy) all of this does nothing.
+const RECIPE_OUTBOX = 'mp2_recipe_outbox';    // { slug: { save: stamp } | { remove: "Recipe Name", stamp } }
+const PLAN_OUTBOX = 'mp2_plan_outbox';        // { "2026-12-14-dinner": "Recipe Name" | null }
+const HOUSEHOLD_MET = 'mp2_household_met';    // { recipes: true, plan: true } once this browser has compared notes with the server
+const PLAN_SLOT = /^\d{4}-\d{2}-\d{2}-(breakfast|lunch|dinner)$/;
+let _quiet = 0;                // above zero while storage is written without noting changes
+let _householdTimer = null;
+let _householdSaving = false;  // the server offers saving (false on the public copy and older servers)
+let _outboxStamp = Date.now();
+
+function quietly(work) { _quiet++; try { return work(); } finally { _quiet--; } }
+const sameRecipe = (a, b) => JSON.stringify(a) === JSON.stringify(b);
+
+function noteRecipeChanges(before, after) {
+  if (_quiet) return;
+  const outbox = LS.get(RECIPE_OUTBOX, {});
+  let changed = false;
+  for (const slug of Object.keys(after)) {
+    if (!sameRecipe(before[slug], after[slug])) { outbox[slug] = { save: ++_outboxStamp }; changed = true; }
+  }
+  for (const slug of Object.keys(before)) {
+    if (slug in after) continue;
+    const name = before[slug] && before[slug].name;
+    // A rename saves the recipe under its new name; the old name is removed unless something still carries it.
+    const stillThere = Object.values(after).some(r => r && r.name === name);
+    if (name && !stillThere) outbox[slug] = { remove: name, stamp: ++_outboxStamp }; else delete outbox[slug];
+    changed = true;
+  }
+  if (changed) { LS.set(RECIPE_OUTBOX, outbox); scheduleHouseholdPush(); }
+}
+
+function notePlanChanges(before, after) {
+  if (_quiet) return;
+  const outbox = LS.get(PLAN_OUTBOX, {});
+  let changed = false;
+  for (const key of new Set([...Object.keys(before), ...Object.keys(after)])) {
+    if (!PLAN_SLOT.test(key)) continue;
+    const was = before[key] || null, now = after[key] || null;
+    if (was !== now) { outbox[key] = typeof now === 'string' ? now : null; changed = true; }
+  }
+  if (changed) { LS.set(PLAN_OUTBOX, outbox); scheduleHouseholdPush(); }
+}
+
+function scheduleHouseholdPush() {
+  clearTimeout(_householdTimer);
+  _householdTimer = setTimeout(flushHousehold, 1200);
+}
+
+async function flushHousehold() {
+  if (!_householdSaving) return;
+  await flushRecipeOutbox();
+  await flushPlanOutbox();
+}
+
+async function flushRecipeOutbox() {
+  const waiting = LS.get(RECIPE_OUTBOX, {});
+  for (const [slug, entry] of Object.entries(waiting)) {
+    let ok = false;
+    try {
+      if (entry.remove) {
+        ok = (await fetch(`${API_BASE}/api/recipes?name=${encodeURIComponent(entry.remove)}`, { method: 'DELETE' })).ok;
+      } else {
+        const recipe = getRecipes()[slug];
+        if (!recipe) { ok = true; }      // gone again before it was sent: nothing to save
+        else {
+          const res = await fetch(`${API_BASE}/api/recipes`, {
+            method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ recipe }),
+          });
+          ok = res.ok;
+          if (res.status === 400) {      // the server will never take this one; say so once and stop retrying
+            const problem = await res.json().catch(() => ({}));
+            showToast(`"${recipe.name}" is only on this device. ${problem.error || 'The server would not save it.'}`, 'warning');
+            ok = true;
+          }
+        }
+      }
+    } catch (_) { return; }              // no connection: everything stays in the outbox for next time
+    if (!ok) continue;
+    // Drop the entry only if it was not changed again while it was on its way.
+    const now = LS.get(RECIPE_OUTBOX, {});
+    if (now[slug] && (now[slug].save || now[slug].stamp) === (entry.save || entry.stamp)) { delete now[slug]; LS.set(RECIPE_OUTBOX, now); }
+  }
+}
+
+async function flushPlanOutbox() {
+  const changes = LS.get(PLAN_OUTBOX, {});
+  if (!Object.keys(changes).length) return;
+  try {
+    const res = await fetch(`${API_BASE}/api/plan/state`, {
+      method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ changes }),
+    });
+    if (!res.ok) {
+      if (res.status === 400) {          // a slot the server refuses would block every later change: drop it and say so
+        LS.set(PLAN_OUTBOX, {});
+        showToast('Part of the meal plan could not be saved to the server. It is still on this device.', 'warning');
+      }
+      return;
+    }
+  } catch (_) { return; }
+  // Keep whatever changed again while this was on its way.
+  const now = LS.get(PLAN_OUTBOX, {});
+  for (const [key, value] of Object.entries(changes)) if (now[key] === value) delete now[key];
+  LS.set(PLAN_OUTBOX, now);
+}
+
+// Compare this browser's recipes with the household's. Returns true when the server keeps recipes.
+function reconcileRecipes(server) {
+  if (!server || !server.can_save) return false;
+  _householdSaving = true;
+  const met = LS.get(HOUSEHOLD_MET, {});
+  const outbox = LS.get(RECIPE_OUTBOX, {});
+  const local = getRecipes();
+  const theirs = server.recipes || {};
+  const byName = {};
+  for (const recipe of Object.values(theirs)) byName[String(recipe.name).toLowerCase()] = recipe;
+  const deletedNames = new Set((server.deleted || []).map(name => String(name).toLowerCase()));
+  const tombstones = getDeletedRecipes();
+  let touched = false;
+
+  for (const [slug, mine] of Object.entries(local)) {
+    if (outbox[slug] || !mine || !mine.name) continue;          // a change of this device's is still on its way
+    const name = mine.name.toLowerCase();
+    if (deletedNames.has(name)) {                                // deleted on another device
+      delete local[slug];
+      if (!tombstones.includes(slug)) tombstones.push(slug);
+      touched = true;
+      continue;
+    }
+    const held = theirs[slug] || byName[name];
+    if (!held) { outbox[slug] = { save: ++_outboxStamp }; continue; }   // only here so far: send it
+    if (sameRecipe(mine, held)) continue;
+    const untouchedStock = window._bundledRecipes[slug] === JSON.stringify(mine);
+    if (met.recipes || untouchedStock) { local[slug] = held; touched = true; }   // the household's copy is the current one
+    else outbox[slug] = { save: ++_outboxStamp };               // first meeting: this device's own edits are kept and sent
+  }
+  const localNames = new Set(Object.values(local).map(r => String(r && r.name).toLowerCase()));
+  for (const [slug, held] of Object.entries(theirs)) {
+    if (local[slug] || localNames.has(String(held.name).toLowerCase())) continue;
+    if (Object.values(outbox).some(entry => entry.remove && entry.remove.toLowerCase() === String(held.name).toLowerCase())) continue;
+    local[slug] = held;
+    const at = tombstones.indexOf(slug);
+    if (at >= 0) tombstones.splice(at, 1);
+    touched = true;
+  }
+
+  LS.set(RECIPE_OUTBOX, outbox);
+  setDeletedRecipes(tombstones);
+  if (touched) { quietly(() => setRecipes(local)); renderRecipes(); }
+  LS.set(HOUSEHOLD_MET, { ...LS.get(HOUSEHOLD_MET, {}), recipes: true });
+  return true;
+}
+
+// Take up the household's plan. Returns true when the server keeps one (false: older server or none).
+async function syncPlanState() {
+  let server;
+  try {
+    const res = await fetch(`${API_BASE}/api/plan/state`);
+    if (!res.ok) return false;
+    server = await res.json();
+  } catch (_) { return false; }
+  if (!server || typeof server.plan !== 'object') return false;
+  _householdSaving = true;
+
+  const met = LS.get(HOUSEHOLD_MET, {});
+  const outbox = LS.get(PLAN_OUTBOX, {});
+  const local = getPlan();
+  const merged = {};
+  for (const [key, value] of Object.entries(local)) if (!PLAN_SLOT.test(key)) merged[key] = value;   // anything that is not a meal slot stays as it was
+  Object.assign(merged, server.plan);
+  if (!met.plan) {
+    // First meeting: meals planned on this device that the household does not have are added, not lost.
+    for (const [key, value] of Object.entries(local)) {
+      if (PLAN_SLOT.test(key) && typeof value === 'string' && value && !(key in server.plan) && !(key in outbox)) {
+        merged[key] = value;
+        outbox[key] = value;
+      }
+    }
+  }
+  for (const [key, value] of Object.entries(outbox)) {           // this device's unsent changes win until they arrive
+    if (value === null) delete merged[key]; else merged[key] = value;
+  }
+  LS.set(PLAN_OUTBOX, outbox);
+  if (JSON.stringify(merged) !== JSON.stringify(local)) {
+    quietly(() => setPlan(merged));
+    renderWeeklyPlan();
+    renderCalendar();
+  }
+  LS.set(HOUSEHOLD_MET, { ...LS.get(HOUSEHOLD_MET, {}), plan: true });
+  return true;
+}
+
+// Coming back to the page (the phone unlocked, the tab switched to) picks up what other devices changed.
+let _lastHouseholdLook = Date.now();
+document.addEventListener('visibilitychange', async () => {
+  if (document.visibilityState !== 'visible' || !_householdSaving || Date.now() - _lastHouseholdLook < 30000) return;
+  _lastHouseholdLook = Date.now();
+  try {
+    await flushHousehold();
+    const res = await fetch(`${API_BASE}/api/recipes`);
+    if (res.ok) reconcileRecipes(await res.json());
+    await syncPlanState();
+    await pullPantrySnapshot();
+    await flushHousehold();
+  } catch (_) { /* no server reachable */ }
+});
 
 function schedulePantryPush() {
   if (!getCloud()) return;
@@ -6326,13 +6627,26 @@ async function confirmSendToKroger() {
       return;
     }
 
+    if (data.unsure) {
+      // Kroger never confirmed. Marking these as ordered, or sending again, could double the cart.
+      showToast((data.errors && data.errors[0]) || 'Kroger did not confirm. Check your Kroger cart before sending again.', 'error');
+      return;
+    }
+
     if (data.ok && data.added > 0) {
       // Save this run's total for next-week comparison
       LS.set('mp2_last_cart_total', cartTotal.toFixed(2));
       LS.set('mp2_last_cart_at', new Date().toISOString());
 
       // Auto-populate pantry with what we successfully ordered
-      const pantryAdded = autoPopulatePantryFromOrder(krogerReviewState.items);
+      // When only part of the list went in, the server names exactly which products did.
+      const wentIn = Array.isArray(data.added_upcs)
+        ? krogerReviewState.items.filter(it => data.added_upcs.includes(it.selected_upc))
+        : krogerReviewState.items;
+      const pantryAdded = autoPopulatePantryFromOrder(wentIn);
+      if (data.errors && data.errors.length) {
+        showToast(`Only ${data.added} of the items reached your Kroger cart. The rest were not added.`, 'warning');
+      }
       console.log('[Kroger] Cart add result:', data);
       console.log(`[Kroger] Pantry auto-populated: ${pantryAdded} items`);
 
@@ -6452,6 +6766,13 @@ async function checkKrogerServer() {
   }
 }
 
+async function refreshLastPlanPill() {
+  try {
+    const res = await fetch(`${API_BASE}/api/health`, { signal: AbortSignal.timeout(4000) });
+    updateLastPlanPill((await res.json()).last_plan_at);
+  } catch (_) { /* the pill keeps what it showed */ }
+}
+
 function updateLastPlanPill(isoTimestamp) {
   const pill = document.getElementById('last-plan-pill');
   const text = document.getElementById('last-plan-text');
@@ -6465,17 +6786,16 @@ function updateLastPlanPill(isoTimestamp) {
   const planDate = new Date(isoTimestamp);
   const ageDays = (Date.now() - planDate.getTime()) / 86400000;
   let label, cls = '';
-  if (ageDays < 1) label = 'Plan: today';
-  else if (ageDays < 2) label = 'Plan: yesterday';
-  else if (ageDays < 8) label = `Plan: ${Math.floor(ageDays)}d ago`;
-  else if (ageDays < 15) { label = `Plan: ${Math.floor(ageDays)}d ago`; cls = 'warn'; }
-  else { label = `Plan: ${Math.floor(ageDays)}d ago — stale!`; cls = 'stale'; }
+  if (ageDays < 1) label = 'Published today';
+  else if (ageDays < 2) label = 'Published yesterday';
+  else { label = `Published ${Math.floor(ageDays)} days ago`; if (ageDays >= 8) cls = 'warn'; }
 
   text.textContent = label;
   pill.className = 'last-plan-pill' + (cls ? ' ' + cls : '');
-  pill.title = `Last meal plan generated ${planDate.toLocaleString()}` +
-               (ageDays >= 8 ? ' — Sunday auto-publish may have failed. Check GitHub Actions.' : '');
+  pill.title = `The plan on this server was last published ${planDate.toLocaleString()}. ` +
+               'Publishing sends the week to the calendar file; the plan you edit is saved as you go.';
   pill.style.display = 'inline-flex';
+  pill.classList.add('shown');
 }
 
 async function searchKrogerProducts() {
@@ -7402,6 +7722,7 @@ function openFamilyVote() {
 // ═══════════════════════════════════════════════════
 //  SEED DATA
 // ═══════════════════════════════════════════════════
+window._bundledRecipes = {};   // slug -> the stock recipe as text, to tell an untouched copy from an edited one
 function loadBundledRecipes(){
   // Bundled recipes are the base layer; user edits/additions in localStorage overlay on top
   const BUNDLED=[
@@ -7436,11 +7757,13 @@ function loadBundledRecipes(){
   // Start with bundled recipes as the base — skipping any the user deleted
   const merged={};
   const deleted=getDeletedRecipes();
+  BUNDLED.forEach(s=>{window._bundledRecipes[slugify(s.name)]=JSON.stringify(s);});
   BUNDLED.forEach(s=>{const slug=slugify(s.name); if(!deleted.includes(slug)) merged[slug]=s;});
   // Overlay any user-saved recipes from localStorage (user edits win)
   const saved=getRecipes();
   Object.keys(saved).forEach(k=>{merged[k]=saved[k];});
-  setRecipes(merged);
+  // Written without noting changes: a fresh browser must not send the stock recipes over the household's own.
+  quietly(() => setRecipes(merged));
 }
 
 // ═══════════════════════════════════════════════════
@@ -8158,30 +8481,26 @@ async function syncFromServer(attempt = 1) {
       const recipesRes = await fetch(`${API_BASE}/api/recipes`);
       const recipesData = await recipesRes.json();
       console.log(`[Sync] Server has ${recipesData.count || 0} recipes`);
-      if (recipesData.recipes && recipesData.count > 0) {
+      if (reconcileRecipes(recipesData)) {
+        console.log('[Sync] Recipes compared with the household copy');
+      } else if (recipesData.recipes && recipesData.count > 0) {
+        // An older server that only hands recipes out: fill in what this browser lacks.
         const local = getRecipes();
-        const server = recipesData.recipes;
         let added = 0;
-        // Merge: server recipes fill in anything local doesn't have
-        for (const [slug, recipe] of Object.entries(server)) {
-          if (!local[slug]) {
-            local[slug] = recipe;
-            untombstoneRecipe(slug);
-            added++;
-          }
+        for (const [slug, recipe] of Object.entries(recipesData.recipes)) {
+          if (!local[slug]) { local[slug] = recipe; untombstoneRecipe(slug); added++; }
         }
-        if (added > 0) {
-          setRecipes(local);
-          renderRecipes();
-          console.log(`[Sync] Added ${added} new recipes from server`);
-        } else {
-          console.log('[Sync] All server recipes already in local storage');
-        }
+        if (added > 0) { setRecipes(local); renderRecipes(); }
       }
     } catch(e) { console.log('[Sync] Recipe sync failed:', e.message); }
 
+    // The household's working plan, when the server keeps one. Otherwise the older
+    // comparison against the last published plan below.
+    const planKept = await syncPlanState();
+    await flushHousehold();
+
     // Sync plan from server (latest plan JSON)
-    try {
+    if (!planKept) try {
       const planRes = await fetch(`${API_BASE}/api/plan`);
       const planData = await planRes.json();
       const serverKeys = planData.plan ? Object.keys(planData.plan).filter(k => planData.plan[k]) : [];

@@ -25,6 +25,8 @@ import argparse
 from pathlib import Path
 from datetime import datetime, timedelta
 
+from mealplanner.files import WRITE_LOCK, read_json, write_json_atomic
+
 # Fix Windows console encoding (reconfigure is idempotent-safe)
 if sys.platform == "win32":
     for _stream in (sys.stdout, sys.stderr):
@@ -103,11 +105,14 @@ def get_access_token():
         return None
 
     # Check for cached token
-    if TOKEN_FILE.exists():
-        with open(TOKEN_FILE) as f:
-            token_data = json.load(f)
-        expires = datetime.fromisoformat(token_data.get("expires_at", "2000-01-01"))
-        if datetime.now() < expires:
+    # An unreadable token file just means "ask Kroger for a new one"; it must not break every search.
+    token_data = read_json(TOKEN_FILE, None)
+    if isinstance(token_data, dict):
+        try:
+            expires = datetime.fromisoformat(str(token_data.get("expires_at", "2000-01-01")))
+        except ValueError:
+            expires = datetime.min
+        if datetime.now() < expires and token_data.get("access_token"):
             return token_data.get("access_token")
 
     # Get new token
@@ -137,8 +142,7 @@ def get_access_token():
         "access_token": token,
         "expires_at": (datetime.now() + timedelta(seconds=expires_in - 60)).isoformat()
     }
-    with open(TOKEN_FILE, "w") as f:
-        json.dump(token_data, f)
+    write_json_atomic(TOKEN_FILE, token_data, indent=None)
 
     return token
 
@@ -200,8 +204,7 @@ def save_user_token(token_data: dict):
         "expires_at": (datetime.now() + timedelta(seconds=expires_in - 60)).isoformat(),
         "scope": token_data.get("scope", KROGER_USER_SCOPES),
     }
-    with open(USER_TOKEN_FILE, "w") as f:
-        json.dump(payload, f)
+    write_json_atomic(USER_TOKEN_FILE, payload, indent=None)
     return payload
 
 
@@ -304,30 +307,30 @@ def save_match_override(ingredient: str, product: dict) -> dict:
     if not key or not product or not product.get("upc"):
         return {}
 
-    overrides = load_match_overrides()
-    overrides[key] = {
-        "upc": product["upc"],
-        "name": product.get("name", ""),
-        "brand": product.get("brand", ""),
-        "size": product.get("size", ""),
-        "image_url": product.get("image_url"),
-        "price": product.get("price"),
-        "saved_at": datetime.now().isoformat(),
-    }
-    with open(MATCH_OVERRIDES_FILE, "w", encoding="utf-8") as f:
-        json.dump(overrides, f, indent=2)
-    return overrides[key]
+    with WRITE_LOCK:   # read and write as one step, so two saves at once cannot drop each other's match
+        overrides = load_match_overrides()
+        overrides[key] = {
+            "upc": product["upc"],
+            "name": product.get("name", ""),
+            "brand": product.get("brand", ""),
+            "size": product.get("size", ""),
+            "image_url": product.get("image_url"),
+            "price": product.get("price"),
+            "saved_at": datetime.now().isoformat(),
+        }
+        write_json_atomic(MATCH_OVERRIDES_FILE, overrides)
+        return overrides[key]
 
 
 def delete_match_override(ingredient: str) -> bool:
     """Remove a learned match. Returns True if something was deleted."""
     key = _override_key(ingredient)
-    overrides = load_match_overrides()
-    if key in overrides:
-        del overrides[key]
-        with open(MATCH_OVERRIDES_FILE, "w", encoding="utf-8") as f:
-            json.dump(overrides, f, indent=2)
-        return True
+    with WRITE_LOCK:
+        overrides = load_match_overrides()
+        if key in overrides:
+            del overrides[key]
+            write_json_atomic(MATCH_OVERRIDES_FILE, overrides)
+            return True
     return False
 
 
@@ -1300,8 +1303,7 @@ def load_pantry() -> dict:
 def save_pantry(pantry: dict):
     """Save pantry to JSON file."""
     pantry["updated"] = datetime.now().isoformat()
-    with open(PANTRY_FILE, "w", encoding="utf-8") as f:
-        json.dump(pantry, f, indent=2, ensure_ascii=False)
+    write_json_atomic(PANTRY_FILE, pantry)
 
 
 def pantry_search(query: str, zip_code: str):
