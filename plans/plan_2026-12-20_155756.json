@@ -1,0 +1,152 @@
+{
+  "created": "2026-12-20T15:57:56.691448",
+  "days": [
+    {
+      "day": "Monday",
+      "date": "2026-12-21",
+      "meals": {
+        "breakfast": {
+          "name": "Overnight Oats",
+          "servings": 2
+        },
+        "lunch": {
+          "name": "Breakfast Burrito",
+          "servings": 2
+        },
+        "dinner": {
+          "name": "Honey Garlic Chicken",
+          "servings": 4
+        }
+      }
+    },
+    {
+      "day": "Tuesday",
+      "date": "2026-12-22",
+      "meals": {
+        "breakfast": {
+          "name": "Overnight Oats (leftover)",
+          "servings": 1,
+          "is_leftover": true
+        },
+        "lunch": {
+          "name": "Breakfast Burrito (leftover)",
+          "servings": 1,
+          "is_leftover": true
+        },
+        "dinner": {
+          "name": "Honey Garlic Chicken (leftover)",
+          "servings": 1,
+          "is_leftover": true
+        }
+      }
+    },
+    {
+      "day": "Wednesday",
+      "date": "2026-12-23",
+      "meals": {
+        "breakfast": {
+          "name": "Savory Oatmeal",
+          "servings": 1
+        },
+        "lunch": {
+          "name": "Honey Garlic Chicken (leftover)",
+          "servings": 1,
+          "is_leftover": true
+        },
+        "dinner": {
+          "name": "Honey Garlic Chicken (leftover)",
+          "servings": 1,
+          "is_leftover": true
+        }
+      }
+    },
+    {
+      "day": "Thursday",
+      "date": "2026-12-24",
+      "meals": {
+        "breakfast": {
+          "name": "Breakfast Burrito",
+          "servings": 2
+        },
+        "lunch": {
+          "name": "Breakfast Burrito (leftover)",
+          "servings": 1,
+          "is_leftover": true
+        },
+        "dinner": {
+          "name": "Chicken Stir Fry Recipe",
+          "servings": 6
+        }
+      }
+    },
+    {
+      "day": "Friday",
+      "date": "2026-12-25",
+      "meals": {
+        "breakfast": {
+          "name": "Savory Oatmeal",
+          "servings": 1
+        },
+        "lunch": {
+          "name": "Chicken Stir Fry Recipe (leftover)",
+          "servings": 1,
+          "is_leftover": true
+        },
+        "dinner": {
+          "name": "Chicken Stir Fry Recipe (leftover)",
+          "servings": 1,
+          "is_leftover": true
+        }
+      }
+    },
+    {
+      "day": "Saturday",
+      "date": "2026-12-26",
+      "meals": {
+        "breakfast": {
+          "name": "Overnight Oats",
+          "servings": 2
+        },
+        "lunch": {
+          "name": "Chicken Stir Fry Recipe (leftover)",
+          "servings": 1,
+          "is_leftover": true
+        },
+        "dinner": {
+          "name": "Chicken Stir Fry Recipe (leftover)",
+          "servings": 1,
+          "is_leftover": true
+        }
+      }
+    },
+    {
+      "day": "Sunday",
+      "date": "2026-12-27",
+      "meals": {
+        "breakfast": {
+          "name": "Overnight Oats (leftover)",
+          "servings": 1,
+          "is_leftover": true
+        },
+        "lunch": {
+          "name": "Chicken Stir Fry Recipe (leftover)",
+          "servings": 1,
+          "is_leftover": true
+        },
+        "dinner": {
+          "name": "Easy Sesame Chicken",
+          "servings": 4
+        }
+      }
+    }
+  ],
+  "strategy": "smart",
+  "week_start": "2026-12-21",
+  "stats": {
+    "unique_ingredients": 50,
+    "unique_recipes": 9,
+    "leftover_meals": 12,
+    "total_meals": 21,
+    "avg_ingredients_per_recipe": 9.7
+  }
+}
