@@ -25,231 +25,388 @@ RRULE:FREQ=YEARLY;BYMONTH=11;BYDAY=1SU
 END:STANDARD
 END:VTIMEZONE
 BEGIN:VEVENT
-UID:mealplan-20261214-breakfast-1@mealplanner
-DTSTAMP:20261214T022121Z
+UID:mealplan-20261214-breakfast@mealplanner
+DTSTAMP:20261220T134015Z
 DTSTART;TZID=America/New_York:20261214T080000
 DTEND;TZID=America/New_York:20261214T090000
-SUMMARY:🍳 Breakfast: Savory Oatmeal
-DESCRIPTION:Recipe: Savory Oatmeal\nServings: 1\nPrep: 5 min | Cook: 10 min | Total: 15 min\n\n--- Ingredients ---\n• 1.0 clove garlic, minced\n• 0.5 tsp grated fresh ginger\n• 4.0 mushrooms\n• 1.0 tsp vegan butter (Earth Balance)\n• 1.0 cup vegetable broth\n• 0.5 cup old-fashioned rolled oats\n• 0.5 cup spinach\n• 0.5 tsp toasted sesame oil\n\n--- Steps ---\n1. Mince the garlic, grate the ginger, and slice the mushrooms.\n2. Add the butter, garlic, and ginger to a small saucepot. Sauté over medium heat for 1-2 minutes.\n3. Add the mushrooms and continue to sauté for a few minutes more, or until the mushrooms have wilted a bit.\n4. Add the vegetable broth to the saucepot, turn the heat up to medium-high, and bring the broth up to a boil.\n5. When the broth reaches a boil, add the rolled oats and stir to combine. Allow it to return to a boil, then reduce the heat to medium low. Let the oats simmer for about 5 minutes, or until thickened.\n6. While the oats are simmering, roughly chop the spinach. Stir the spinach into the thickened oats, along with the toasted sesame oil.\n7. Taste and add salt to your liking, if needed, then top it off with your favorite toppings. Serve hot!\n\nTip: 🥛 DAIRY-FREE SWAPS: butter → vegan butter (Earth Balance). Savory oatmeal is a delicious, hearty, and inexpensive meal that can be customized to use ingredients you have on hand.\n\nSource: https://www.budgetbytes.com/savory-oatmeal/
-IMAGE;VALUE=URI:https://www.budgetbytes.com/wp-content/uploads/2021/09/Savory-Oatmeal-above.jpg
-URL:https://www.budgetbytes.com/savory-oatmeal/
+SUMMARY:🍳 Breakfast: Breakfast Burrito
+DESCRIPTION:Recipe: Breakfast Burrito\nServings: 2\nPrep: 5 min | Cook: 10 
+ min | Total: 15 min\n\n--- Ingredients ---\n• 4 eggs\n• 2 large flour 
+ tortillas\n• 4 slice bacon\n• 0.5 cup shredded cheddar cheese\n• 0.2
+ 5 cup salsa\n• 1 tbsp butter\n• 1 avocado\n\n--- Steps ---\n1. Cook ba
+ con in a skillet until crispy. Remove and chop.\n2. Whisk eggs\, melt butt
+ er in the same skillet\, and scramble eggs over medium heat.\n3. Warm tort
+ illas in microwave for 15 seconds.\n4. Fill each tortilla with eggs\, baco
+ n\, cheese\, sliced avocado\, and salsa.\n5. Fold and roll into burritos. 
+ Optional: toast seam-side down in a dry pan for 1 minute.\n\nTip: Meal pre
+ p: wrap in foil and freeze. Reheat in microwave 2-3 min.
 STATUS:CONFIRMED
 END:VEVENT
 BEGIN:VEVENT
-UID:mealplan-20261214-lunch-2@mealplanner
-DTSTAMP:20261214T022121Z
+UID:mealplan-20261214-lunch@mealplanner
+DTSTAMP:20261220T134015Z
 DTSTART;TZID=America/New_York:20261214T120000
 DTEND;TZID=America/New_York:20261214T130000
-SUMMARY:🥗 Lunch: Honey Garlic Chicken
-DESCRIPTION:Recipe: Honey Garlic Chicken\nServings: 4\nPrep: 10 min | Cook: 18 min | Total: 28 min\n\n--- Ingredients ---\n• 0.333 cup honey\n• 2.0 tbsp soy sauce\n• 1.0 tbsp rice vinegar\n• 1.0 tsp sriracha\n• 2.0 tsp toasted sesame oil\n• 1.0 tbsp cornstarch\n• 2.0 boneless, skinless chicken breasts\n• 1.0 tsp salt\n• 0.5 tsp black pepper\n• 0.5 tsp garlic powder\n• 2.0 tbsp all-purpose flour\n• 3.0 tbsp olive oil\n• 2.0 tbsp vegan butter (Earth Balance)\n• 4.0 clove of garlic, minced\n• 2.0 green onions, sliced\n\n--- Steps ---\n1. Start by making the sauce. Combine the honey, soy sauce, rice vinegar, sriracha, toasted sesame oil, and cornstarch together in a small bowl. Set the sauce aside.\n2. Cut the chicken breasts into small 1/2 inch sized pieces. Season with salt, black pepper and garlic powder. Then toss the chicken pieces in the flour until each piece is evenly coated.\n3. Heat a large skillet over medium-high heat and add 2 Tbsp of oil. Swirl to coat the surface of the skillet. Once the skillet is hot, add half of the chicken and cook until browned on all sides and cooked through. Remove the chicken from the skillet onto a separate plate and set aside. Add the remaining 1 Tbsp of oil and repeat with cooking the 2nd batch of chicken until cooked through. Set all of the chicken aside.\n4. In the same skillet add the butter and lower the heat down to medium-low heat. Add the minced garlic cloves and saute for 30-60 seconds until fragrant.\n5. Next give the sauce another brief stir, then pour the sauce into the skillet with the garlic. Stir the sauce and scrape up any browned bits that are stuck at the bottom of the skillet. Let the sauce simmer for about 2 minutes to allow the cornstarch to activate and thicken the sauce.\n6. Now add the cooked chicken back to the skillet and stir with the sauce until all of the pieces are evenly coated. Continue to cook for 1-2 more minutes to allow the chicken to heat through.\n7. Remove the skillet from the heat, top with sliced green onions, and enjoy!\n\nTip: 🥛 DAIRY-FREE SWAPS: butter → vegan butter (Earth Balance). This saucy Honey Garlic Chicken is a quick &amp; easy recipe with lots of chicken and an irresistible sweet &amp; tangy honey garlic sauce.\n\nSource: https://www.budgetbytes.com/honey-garlic-chicken/
-IMAGE;VALUE=URI:https://www.budgetbytes.com/wp-content/uploads/2024/08/Honey-Garlic-Chicken-Fork.jpg
-URL:https://www.budgetbytes.com/honey-garlic-chicken/
+SUMMARY:🥗 Lunch: Breakfast Burrito (leftover)
+DESCRIPTION:Recipe: Breakfast Burrito\n(Leftover - no cooking needed!)\nSer
+ vings: 2\nPrep: 5 min | Cook: 10 min | Total: 15 min\n\nTip: Meal prep: wr
+ ap in foil and freeze. Reheat in microwave 2-3 min.
 STATUS:CONFIRMED
 END:VEVENT
 BEGIN:VEVENT
-UID:mealplan-20261214-dinner-3@mealplanner
-DTSTAMP:20261214T022121Z
+UID:mealplan-20261214-dinner@mealplanner
+DTSTAMP:20261220T134015Z
 DTSTART;TZID=America/New_York:20261214T183000
 DTEND;TZID=America/New_York:20261214T193000
-SUMMARY:🍽️ Dinner: Honey Garlic Chicken (leftover)
-DESCRIPTION:Recipe: Honey Garlic Chicken\n(Leftover - no cooking needed!)\nServings: 4\nPrep: 10 min | Cook: 18 min | Total: 28 min\n\nTip: 🥛 DAIRY-FREE SWAPS: butter → vegan butter (Earth Balance). This saucy Honey Garlic Chicken is a quick &amp; easy recipe with lots of chicken and an irresistible sweet &amp; tangy honey garlic sauce.\n\nSource: https://www.budgetbytes.com/honey-garlic-chicken/
-IMAGE;VALUE=URI:https://www.budgetbytes.com/wp-content/uploads/2024/08/Honey-Garlic-Chicken-Fork.jpg
-URL:https://www.budgetbytes.com/honey-garlic-chicken/
+SUMMARY:🍽️ Dinner: Chicken Stir Fry
+DESCRIPTION:Recipe: Chicken Stir Fry\nServings: 4\nPrep: 15 min | Cook: 10 
+ min | Total: 25 min\n\n--- Ingredients ---\n• 1.5 lb chicken breast\n•
+  2 tbsp soy sauce\n• 1 tbsp sesame oil\n• 1 tbsp cornstarch\n• 2 cup
+  broccoli florets\n• 1 red bell pepper\n• 2 clove garlic\n• 1 tbsp f
+ resh ginger\n• 2 cup rice\n• 1 tbsp vegetable oil\n\n--- Steps ---\n1.
+  Slice chicken breast into thin strips and toss with cornstarch\, 1 tbsp s
+ oy sauce\, and sesame oil.\n2. Cook rice according to package directions.\
+ n3. Heat vegetable oil in a wok or large skillet over high heat.\n4. Add c
+ hicken and cook 4-5 minutes until golden. Remove and set aside.\n5. Add ga
+ rlic\, ginger\, broccoli\, and bell pepper. Stir fry 3-4 minutes.\n6. Retu
+ rn chicken to wok\, add remaining soy sauce\, toss to combine.\n7. Serve o
+ ver rice.\n\nTip: Works great with any vegetables you have on hand. Snap p
+ eas and carrots are good swaps.
 STATUS:CONFIRMED
 END:VEVENT
 BEGIN:VEVENT
-UID:mealplan-20261215-breakfast-4@mealplanner
-DTSTAMP:20261214T022121Z
+UID:mealplan-20261215-breakfast@mealplanner
+DTSTAMP:20261220T134015Z
 DTSTART;TZID=America/New_York:20261215T080000
 DTEND;TZID=America/New_York:20261215T090000
-SUMMARY:🍳 Breakfast: Breakfast Burrito
-DESCRIPTION:Recipe: Breakfast Burrito\nServings: 2\nPrep: 5 min | Cook: 10 min | Total: 15 min\n\n--- Ingredients ---\n• 4 eggs\n• 2 large flour tortillas\n• 4 slice bacon\n• 0.5 cup shredded cheddar cheese\n• 0.25 cup salsa\n• 1 tbsp butter\n• 1 avocado\n\n--- Steps ---\n1. Cook bacon in a skillet until crispy. Remove and chop.\n2. Whisk eggs, melt butter in the same skillet, and scramble eggs over medium heat.\n3. Warm tortillas in microwave for 15 seconds.\n4. Fill each tortilla with eggs, bacon, cheese, sliced avocado, and salsa.\n5. Fold and roll into burritos. Optional: toast seam-side down in a dry pan for 1 minute.\n\nTip: Meal prep: wrap in foil and freeze. Reheat in microwave 2-3 min.
+SUMMARY:🍳 Breakfast: Overnight Oats
+DESCRIPTION:Recipe: Overnight Oats\nServings: 2\nPrep: 5 min | Total: 5 min
+ \n\n--- Ingredients ---\n• 1 cup rolled oats\n• 1 cup milk\n• 0.5 cu
+ p greek yogurt\n• 2 tbsp honey\n• 0.5 cup blueberries\n• 2 tbsp chia
+  seeds\n\n--- Steps ---\n1. Combine oats\, milk\, yogurt\, honey\, and chi
+ a seeds in a jar or container.\n2. Stir well\, cover\, and refrigerate ove
+ rnight (or at least 4 hours).\n3. Top with blueberries before serving. Eat
+  cold or microwave 1-2 min.\n\nTip: Swap blueberries for banana\, strawber
+ ries\, or any fruit. Add peanut butter for extra protein.
 STATUS:CONFIRMED
 END:VEVENT
 BEGIN:VEVENT
-UID:mealplan-20261215-lunch-5@mealplanner
-DTSTAMP:20261214T022121Z
+UID:mealplan-20261215-lunch@mealplanner
+DTSTAMP:20261220T134015Z
 DTSTART;TZID=America/New_York:20261215T120000
 DTEND;TZID=America/New_York:20261215T130000
-SUMMARY:🥗 Lunch: Honey Garlic Chicken (leftover)
-DESCRIPTION:Recipe: Honey Garlic Chicken\n(Leftover - no cooking needed!)\nServings: 4\nPrep: 10 min | Cook: 18 min | Total: 28 min\n\nTip: 🥛 DAIRY-FREE SWAPS: butter → vegan butter (Earth Balance). This saucy Honey Garlic Chicken is a quick &amp; easy recipe with lots of chicken and an irresistible sweet &amp; tangy honey garlic sauce.\n\nSource: https://www.budgetbytes.com/honey-garlic-chicken/
-IMAGE;VALUE=URI:https://www.budgetbytes.com/wp-content/uploads/2024/08/Honey-Garlic-Chicken-Fork.jpg
-URL:https://www.budgetbytes.com/honey-garlic-chicken/
+SUMMARY:🥗 Lunch: Chicken Stir Fry (leftover)
+DESCRIPTION:Recipe: Chicken Stir Fry\n(Leftover - no cooking needed!)\nServ
+ ings: 4\nPrep: 15 min | Cook: 10 min | Total: 25 min\n\nTip: Works great w
+ ith any vegetables you have on hand. Snap peas and carrots are good swaps.
 STATUS:CONFIRMED
 END:VEVENT
 BEGIN:VEVENT
-UID:mealplan-20261215-dinner-6@mealplanner
-DTSTAMP:20261214T022121Z
+UID:mealplan-20261215-dinner@mealplanner
+DTSTAMP:20261220T134015Z
 DTSTART;TZID=America/New_York:20261215T183000
 DTEND;TZID=America/New_York:20261215T193000
-SUMMARY:🍽️ Dinner: Honey Garlic Chicken (leftover)
-DESCRIPTION:Recipe: Honey Garlic Chicken\n(Leftover - no cooking needed!)\nServings: 4\nPrep: 10 min | Cook: 18 min | Total: 28 min\n\nTip: 🥛 DAIRY-FREE SWAPS: butter → vegan butter (Earth Balance). This saucy Honey Garlic Chicken is a quick &amp; easy recipe with lots of chicken and an irresistible sweet &amp; tangy honey garlic sauce.\n\nSource: https://www.budgetbytes.com/honey-garlic-chicken/
-IMAGE;VALUE=URI:https://www.budgetbytes.com/wp-content/uploads/2024/08/Honey-Garlic-Chicken-Fork.jpg
-URL:https://www.budgetbytes.com/honey-garlic-chicken/
+SUMMARY:🍽️ Dinner: Chicken Stir Fry (leftover)
+DESCRIPTION:Recipe: Chicken Stir Fry\n(Leftover - no cooking needed!)\nServ
+ ings: 4\nPrep: 15 min | Cook: 10 min | Total: 25 min\n\nTip: Works great w
+ ith any vegetables you have on hand. Snap peas and carrots are good swaps.
 STATUS:CONFIRMED
 END:VEVENT
 BEGIN:VEVENT
-UID:mealplan-20261216-breakfast-7@mealplanner
-DTSTAMP:20261214T022121Z
+UID:mealplan-20261216-breakfast@mealplanner
+DTSTAMP:20261220T134015Z
 DTSTART;TZID=America/New_York:20261216T080000
 DTEND;TZID=America/New_York:20261216T090000
-SUMMARY:🍳 Breakfast: Breakfast Burrito (leftover)
-DESCRIPTION:Recipe: Breakfast Burrito\n(Leftover - no cooking needed!)\nServings: 2\nPrep: 5 min | Cook: 10 min | Total: 15 min\n\nTip: Meal prep: wrap in foil and freeze. Reheat in microwave 2-3 min.
+SUMMARY:🍳 Breakfast: Overnight Oats (leftover)
+DESCRIPTION:Recipe: Overnight Oats\n(Leftover - no cooking needed!)\nServin
+ gs: 2\nPrep: 5 min | Total: 5 min\n\nTip: Swap blueberries for banana\, st
+ rawberries\, or any fruit. Add peanut butter for extra protein.
 STATUS:CONFIRMED
 END:VEVENT
 BEGIN:VEVENT
-UID:mealplan-20261216-lunch-8@mealplanner
-DTSTAMP:20261214T022121Z
+UID:mealplan-20261216-lunch@mealplanner
+DTSTAMP:20261220T134015Z
 DTSTART;TZID=America/New_York:20261216T120000
 DTEND;TZID=America/New_York:20261216T130000
-SUMMARY:🥗 Lunch: Chicken Stir Fry Recipe
-DESCRIPTION:Recipe: Chicken Stir Fry Recipe\nServings: 6\nPrep: 15 min | Cook: 20 min | Total: 35 min\n\n--- Ingredients ---\n• 0.33 cup soy sauce\n• 3.0 tbsp brown sugar\n• 2.0 tsp toasted sesame oil\n• 2.0 clove garlic, minced\n• 2.0 tsp grated fresh ginger\n• 1.0 ½ Tbsp cornstarch\n• 0.33 cup water\n• 1.0 tsp sriracha\n• 0.75 lb broccoli\n• 2.0 carrots\n• 1.0 red bell pepper\n• 1.0 small onion\n• 2.0 green onions\n• 2.0 boneless, skinless chicken breasts\n• 3.0 tbsp cooking oil, divided\n\n--- Steps ---\n1. Start by making the stir fry sauce. Combine the soy sauce, brown sugar, toasted sesame oil, garlic, ginger, sriracha, cornstarch and water in a small bowl. Set the sauce aside.\n2. Chop the broccoli into small florets. Slice the red bell pepper, onion, and carrots into similar sized pieces. Slice the green onions. Set all the vegetables aside.\n3. Next, cut the chicken breasts into small ½ inch sized pieces.\n4. Heat a very large skillet or wok over medium-high heat. Once hot add 2 Tbsp of cooking oil and swirl to coat the surface of the skillet. Add the chicken and cook until browned on all sides. Be careful not to overcook the chicken. Once the chicken is browned, remove it from the skillet onto a separate plate and set aside.\n5. In the same skillet, add the remaining 1 Tbsp of cooking oil along with the carrots and broccoli. Cook and stir for one minute, or just until the broccoli begins to turn bright green.\n6. Next, add the red bell pepper and onion to the skillet. Continue to cook and stir for 1-2 more minutes.\n7. Give the stir fry sauce another brief stir. Now add the cooked chicken back to the skillet, then pour the stir fry sauce over the chicken and vegetables. Give everything a stir and allow the sauce to come up to a simmer, at which point it will start to thicken and turn glossy. Continue to cook for 1-2 more minutes or until it has reached your desired doneness.\n8. Remove it from the heat, top with green onions and sesame seeds (optional) and serve!\n\nTip: This Chicken Stir Fry recipe is perfect for a quick &amp; easy dinner meal. It has lots of chicken and veggies and a super delicious stir fry sauce!\n\nSource: https://www.budgetbytes.com/chicken-stir-fry/
-IMAGE;VALUE=URI:https://www.budgetbytes.com/wp-content/uploads/2024/01/Chicken-Stir-Fry-Pan.jpg
-URL:https://www.budgetbytes.com/chicken-stir-fry/
+SUMMARY:🥗 Lunch: Chicken Stir Fry (leftover)
+DESCRIPTION:Recipe: Chicken Stir Fry\n(Leftover - no cooking needed!)\nServ
+ ings: 4\nPrep: 15 min | Cook: 10 min | Total: 25 min\n\nTip: Works great w
+ ith any vegetables you have on hand. Snap peas and carrots are good swaps.
 STATUS:CONFIRMED
 END:VEVENT
 BEGIN:VEVENT
-UID:mealplan-20261216-dinner-9@mealplanner
-DTSTAMP:20261214T022121Z
+UID:mealplan-20261216-dinner@mealplanner
+DTSTAMP:20261220T134015Z
 DTSTART;TZID=America/New_York:20261216T183000
 DTEND;TZID=America/New_York:20261216T193000
-SUMMARY:🍽️ Dinner: Chicken Stir Fry Recipe (leftover)
-DESCRIPTION:Recipe: Chicken Stir Fry Recipe\n(Leftover - no cooking needed!)\nServings: 6\nPrep: 15 min | Cook: 20 min | Total: 35 min\n\nTip: This Chicken Stir Fry recipe is perfect for a quick &amp; easy dinner meal. It has lots of chicken and veggies and a super delicious stir fry sauce!\n\nSource: https://www.budgetbytes.com/chicken-stir-fry/
-IMAGE;VALUE=URI:https://www.budgetbytes.com/wp-content/uploads/2024/01/Chicken-Stir-Fry-Pan.jpg
-URL:https://www.budgetbytes.com/chicken-stir-fry/
+SUMMARY:🍽️ Dinner: Slow Cooker Beef Stew
+DESCRIPTION:Recipe: Slow Cooker Beef Stew\nServings: 6\nPrep: 30 min | Cook
+ : 480 min | Total: 510 min\n\n--- Ingredients ---\n• 2.0 cup low-sodium 
+ beef broth\n• 3.5 tbsp flour or gluten-free flour\n• 3.0 tbsp tomato p
+ aste\n• 1 Kosher salt and black pepper\n• 2.5 lb boneless chuck roast\
+ n• 1.5 cup yukon gold potatoes\n• 1.5 cup carrots\n• 1.0 cup chopped
+  celery\n• 1.0 medium onion\n• 2.0 clove garlic\n• 4.0 oz white butt
+ on mushrooms\n• 3.0 sprig fresh thyme\n• 2.0 bay leaves\n• 0.5 cup f
+ rozen peas\n\n--- Steps ---\n1. Combine broth\, flour\, tomato paste\, 1 1
+ /4 teaspoons kosher salt and 1/4 teaspoon black pepper in a blender and bl
+ end until smooth.\n2. Heat a large skillet oven over high heat\, spray wit
+ h oil and brown the beef on all sides in two batches. Transfer the beef to
+  the slow cooker\, then spray the skillet again.\n3. Add the carrots\, cel
+ ery\, onions and garlic and brown\, stirring about 5 minutes. Transfer to 
+ the slow cooker and add the potatoes\, mushrooms\, thyme and bay leaves an
+ d pour the broth mixture on top.\n4. Cover and cook low 8 hours\, until th
+ e meat and vegetables are tender.\n5. Discard the thyme and bay leaves\, s
+ tir in the peas and let them sit 1 minute until heated through. Taste for 
+ salt and adjust as needed.\n\nTip: This Crockpot Beef Stew recipe is the u
+ ltimate comfort food! It’s perfect for those crisp fall evenings or chil
+ ly winter days when you crave something hearty and satisfying.\n\nSource: 
+ https://www.skinnytaste.com/slow-cooker-beef-stew/
+IMAGE;VALUE=URI:https://www.skinnytaste.com/wp-content/uploads/2024/07/Slow
+ -Cooker-Beef-Stew-7.jpg
+URL:https://www.skinnytaste.com/slow-cooker-beef-stew/
 STATUS:CONFIRMED
 END:VEVENT
 BEGIN:VEVENT
-UID:mealplan-20261217-breakfast-10@mealplanner
-DTSTAMP:20261214T022121Z
+UID:mealplan-20261217-breakfast@mealplanner
+DTSTAMP:20261220T134015Z
 DTSTART;TZID=America/New_York:20261217T080000
 DTEND;TZID=America/New_York:20261217T090000
-SUMMARY:🍳 Breakfast: Overnight Oats
-DESCRIPTION:Recipe: Overnight Oats\nServings: 2\nPrep: 5 min | Total: 5 min\n\n--- Ingredients ---\n• 1 cup rolled oats\n• 1 cup milk\n• 0.5 cup greek yogurt\n• 2 tbsp honey\n• 0.5 cup blueberries\n• 2 tbsp chia seeds\n\n--- Steps ---\n1. Combine oats, milk, yogurt, honey, and chia seeds in a jar or container.\n2. Stir well, cover, and refrigerate overnight (or at least 4 hours).\n3. Top with blueberries before serving. Eat cold or microwave 1-2 min.\n\nTip: Swap blueberries for banana, strawberries, or any fruit. Add peanut butter for extra protein.
-STATUS:CONFIRMED
-END:VEVENT
-BEGIN:VEVENT
-UID:mealplan-20261217-lunch-11@mealplanner
-DTSTAMP:20261214T022121Z
-DTSTART;TZID=America/New_York:20261217T120000
-DTEND;TZID=America/New_York:20261217T130000
-SUMMARY:🥗 Lunch: Chicken Stir Fry Recipe (leftover)
-DESCRIPTION:Recipe: Chicken Stir Fry Recipe\n(Leftover - no cooking needed!)\nServings: 6\nPrep: 15 min | Cook: 20 min | Total: 35 min\n\nTip: This Chicken Stir Fry recipe is perfect for a quick &amp; easy dinner meal. It has lots of chicken and veggies and a super delicious stir fry sauce!\n\nSource: https://www.budgetbytes.com/chicken-stir-fry/
-IMAGE;VALUE=URI:https://www.budgetbytes.com/wp-content/uploads/2024/01/Chicken-Stir-Fry-Pan.jpg
-URL:https://www.budgetbytes.com/chicken-stir-fry/
-STATUS:CONFIRMED
-END:VEVENT
-BEGIN:VEVENT
-UID:mealplan-20261217-dinner-12@mealplanner
-DTSTAMP:20261214T022121Z
-DTSTART;TZID=America/New_York:20261217T183000
-DTEND;TZID=America/New_York:20261217T193000
-SUMMARY:🍽️ Dinner: Chicken Stir Fry Recipe (leftover)
-DESCRIPTION:Recipe: Chicken Stir Fry Recipe\n(Leftover - no cooking needed!)\nServings: 6\nPrep: 15 min | Cook: 20 min | Total: 35 min\n\nTip: This Chicken Stir Fry recipe is perfect for a quick &amp; easy dinner meal. It has lots of chicken and veggies and a super delicious stir fry sauce!\n\nSource: https://www.budgetbytes.com/chicken-stir-fry/
-IMAGE;VALUE=URI:https://www.budgetbytes.com/wp-content/uploads/2024/01/Chicken-Stir-Fry-Pan.jpg
-URL:https://www.budgetbytes.com/chicken-stir-fry/
-STATUS:CONFIRMED
-END:VEVENT
-BEGIN:VEVENT
-UID:mealplan-20261218-breakfast-13@mealplanner
-DTSTAMP:20261214T022121Z
-DTSTART;TZID=America/New_York:20261218T080000
-DTEND;TZID=America/New_York:20261218T090000
-SUMMARY:🍳 Breakfast: Overnight Oats (leftover)
-DESCRIPTION:Recipe: Overnight Oats\n(Leftover - no cooking needed!)\nServings: 2\nPrep: 5 min | Total: 5 min\n\nTip: Swap blueberries for banana, strawberries, or any fruit. Add peanut butter for extra protein.
-STATUS:CONFIRMED
-END:VEVENT
-BEGIN:VEVENT
-UID:mealplan-20261218-lunch-14@mealplanner
-DTSTAMP:20261214T022121Z
-DTSTART;TZID=America/New_York:20261218T120000
-DTEND;TZID=America/New_York:20261218T130000
-SUMMARY:🥗 Lunch: Chicken Stir Fry Recipe (leftover)
-DESCRIPTION:Recipe: Chicken Stir Fry Recipe\n(Leftover - no cooking needed!)\nServings: 6\nPrep: 15 min | Cook: 20 min | Total: 35 min\n\nTip: This Chicken Stir Fry recipe is perfect for a quick &amp; easy dinner meal. It has lots of chicken and veggies and a super delicious stir fry sauce!\n\nSource: https://www.budgetbytes.com/chicken-stir-fry/
-IMAGE;VALUE=URI:https://www.budgetbytes.com/wp-content/uploads/2024/01/Chicken-Stir-Fry-Pan.jpg
-URL:https://www.budgetbytes.com/chicken-stir-fry/
-STATUS:CONFIRMED
-END:VEVENT
-BEGIN:VEVENT
-UID:mealplan-20261218-dinner-15@mealplanner
-DTSTAMP:20261214T022121Z
-DTSTART;TZID=America/New_York:20261218T183000
-DTEND;TZID=America/New_York:20261218T193000
-SUMMARY:🍽️ Dinner: Chicken Stir Fry Recipe (leftover)
-DESCRIPTION:Recipe: Chicken Stir Fry Recipe\n(Leftover - no cooking needed!)\nServings: 6\nPrep: 15 min | Cook: 20 min | Total: 35 min\n\nTip: This Chicken Stir Fry recipe is perfect for a quick &amp; easy dinner meal. It has lots of chicken and veggies and a super delicious stir fry sauce!\n\nSource: https://www.budgetbytes.com/chicken-stir-fry/
-IMAGE;VALUE=URI:https://www.budgetbytes.com/wp-content/uploads/2024/01/Chicken-Stir-Fry-Pan.jpg
-URL:https://www.budgetbytes.com/chicken-stir-fry/
-STATUS:CONFIRMED
-END:VEVENT
-BEGIN:VEVENT
-UID:mealplan-20261219-breakfast-16@mealplanner
-DTSTAMP:20261214T022121Z
-DTSTART;TZID=America/New_York:20261219T080000
-DTEND;TZID=America/New_York:20261219T090000
 SUMMARY:🍳 Breakfast: Savory Oatmeal
-DESCRIPTION:Recipe: Savory Oatmeal\nServings: 1\nPrep: 5 min | Cook: 10 min | Total: 15 min\n\n--- Ingredients ---\n• 1.0 clove garlic, minced\n• 0.5 tsp grated fresh ginger\n• 4.0 mushrooms\n• 1.0 tsp vegan butter (Earth Balance)\n• 1.0 cup vegetable broth\n• 0.5 cup old-fashioned rolled oats\n• 0.5 cup spinach\n• 0.5 tsp toasted sesame oil\n\n--- Steps ---\n1. Mince the garlic, grate the ginger, and slice the mushrooms.\n2. Add the butter, garlic, and ginger to a small saucepot. Sauté over medium heat for 1-2 minutes.\n3. Add the mushrooms and continue to sauté for a few minutes more, or until the mushrooms have wilted a bit.\n4. Add the vegetable broth to the saucepot, turn the heat up to medium-high, and bring the broth up to a boil.\n5. When the broth reaches a boil, add the rolled oats and stir to combine. Allow it to return to a boil, then reduce the heat to medium low. Let the oats simmer for about 5 minutes, or until thickened.\n6. While the oats are simmering, roughly chop the spinach. Stir the spinach into the thickened oats, along with the toasted sesame oil.\n7. Taste and add salt to your liking, if needed, then top it off with your favorite toppings. Serve hot!\n\nTip: 🥛 DAIRY-FREE SWAPS: butter → vegan butter (Earth Balance). Savory oatmeal is a delicious, hearty, and inexpensive meal that can be customized to use ingredients you have on hand.\n\nSource: https://www.budgetbytes.com/savory-oatmeal/
-IMAGE;VALUE=URI:https://www.budgetbytes.com/wp-content/uploads/2021/09/Savory-Oatmeal-above.jpg
+DESCRIPTION:Recipe: Savory Oatmeal\nServings: 1\nPrep: 5 min | Cook: 10 min
+  | Total: 15 min\n\n--- Ingredients ---\n• 1.0 clove garlic\, minced\n
+ • 0.5 tsp grated fresh ginger\n• 4.0 mushrooms\n• 1.0 tsp vegan butt
+ er (Earth Balance)\n• 1.0 cup vegetable broth\n• 0.5 cup old-fashioned
+  rolled oats\n• 0.5 cup spinach\n• 0.5 tsp toasted sesame oil\n\n--- S
+ teps ---\n1. Mince the garlic\, grate the ginger\, and slice the mushrooms
+ .\n2. Add the butter\, garlic\, and ginger to a small saucepot. Sauté ove
+ r medium heat for 1-2 minutes.\n3. Add the mushrooms and continue to saut
+ é for a few minutes more\, or until the mushrooms have wilted a bit.\n4. 
+ Add the vegetable broth to the saucepot\, turn the heat up to medium-high\
+ , and bring the broth up to a boil.\n5. When the broth reaches a boil\, ad
+ d the rolled oats and stir to combine. Allow it to return to a boil\, then
+  reduce the heat to medium low. Let the oats simmer for about 5 minutes\, 
+ or until thickened.\n6. While the oats are simmering\, roughly chop the sp
+ inach. Stir the spinach into the thickened oats\, along with the toasted s
+ esame oil.\n7. Taste and add salt to your liking\, if needed\, then top it
+  off with your favorite toppings. Serve hot!\n\nTip: 🥛 DAIRY-FREE SWAPS
+ : butter → vegan butter (Earth Balance). Savory oatmeal is a delicious\,
+  hearty\, and inexpensive meal that can be customized to use ingredients y
+ ou have on hand.\n\nSource: https://www.budgetbytes.com/savory-oatmeal/
+IMAGE;VALUE=URI:https://www.budgetbytes.com/wp-content/uploads/2021/09/Savo
+ ry-Oatmeal-above.jpg
 URL:https://www.budgetbytes.com/savory-oatmeal/
 STATUS:CONFIRMED
 END:VEVENT
 BEGIN:VEVENT
-UID:mealplan-20261219-lunch-17@mealplanner
-DTSTAMP:20261214T022121Z
+UID:mealplan-20261217-lunch@mealplanner
+DTSTAMP:20261220T134015Z
+DTSTART;TZID=America/New_York:20261217T120000
+DTEND;TZID=America/New_York:20261217T130000
+SUMMARY:🥗 Lunch: Honey Garlic Chicken
+DESCRIPTION:Recipe: Honey Garlic Chicken\nServings: 4\nPrep: 10 min | Cook:
+  18 min | Total: 28 min\n\n--- Ingredients ---\n• 0.333 cup honey\n• 2
+ .0 tbsp soy sauce\n• 1.0 tbsp rice vinegar\n• 1.0 tsp sriracha\n• 2.
+ 0 tsp toasted sesame oil\n• 1.0 tbsp cornstarch\n• 2.0 boneless\, skin
+ less chicken breasts\n• 1.0 tsp salt\n• 0.5 tsp black pepper\n• 0.5 
+ tsp garlic powder\n• 2.0 tbsp all-purpose flour\n• 3.0 tbsp olive oil\
+ n• 2.0 tbsp vegan butter (Earth Balance)\n• 4.0 clove of garlic\, minc
+ ed\n• 2.0 green onions\, sliced\n\n--- Steps ---\n1. Start by making the
+  sauce. Combine the honey\, soy sauce\, rice vinegar\, sriracha\, toasted 
+ sesame oil\, and cornstarch together in a small bowl. Set the sauce aside.
+ \n2. Cut the chicken breasts into small 1/2 inch sized pieces. Season with
+  salt\, black pepper and garlic powder. Then toss the chicken pieces in th
+ e flour until each piece is evenly coated.\n3. Heat a large skillet over m
+ edium-high heat and add 2 Tbsp of oil. Swirl to coat the surface of the sk
+ illet. Once the skillet is hot\, add half of the chicken and cook until br
+ owned on all sides and cooked through. Remove the chicken from the skillet
+  onto a separate plate and set aside. Add the remaining 1 Tbsp of oil and 
+ repeat with cooking the 2nd batch of chicken until cooked through. Set all
+  of the chicken aside.\n4. In the same skillet add the butter and lower th
+ e heat down to medium-low heat. Add the minced garlic cloves and saute for
+  30-60 seconds until fragrant.\n5. Next give the sauce another brief stir\
+ , then pour the sauce into the skillet with the garlic. Stir the sauce and
+  scrape up any browned bits that are stuck at the bottom of the skillet. L
+ et the sauce simmer for about 2 minutes to allow the cornstarch to activat
+ e and thicken the sauce.\n6. Now add the cooked chicken back to the skille
+ t and stir with the sauce until all of the pieces are evenly coated. Conti
+ nue to cook for 1-2 more minutes to allow the chicken to heat through.\n7.
+  Remove the skillet from the heat\, top with sliced green onions\, and enj
+ oy!\n\nTip: 🥛 DAIRY-FREE SWAPS: butter → vegan butter (Earth Balance)
+ . This saucy Honey Garlic Chicken is a quick &amp\; easy recipe with lots 
+ of chicken and an irresistible sweet &amp\; tangy honey garlic sauce.\n\nS
+ ource: https://www.budgetbytes.com/honey-garlic-chicken/
+IMAGE;VALUE=URI:https://www.budgetbytes.com/wp-content/uploads/2024/08/Hone
+ y-Garlic-Chicken-Fork.jpg
+URL:https://www.budgetbytes.com/honey-garlic-chicken/
+STATUS:CONFIRMED
+END:VEVENT
+BEGIN:VEVENT
+UID:mealplan-20261217-dinner@mealplanner
+DTSTAMP:20261220T134015Z
+DTSTART;TZID=America/New_York:20261217T183000
+DTEND;TZID=America/New_York:20261217T193000
+SUMMARY:🍽️ Dinner: Slow Cooker Beef Stew (leftover)
+DESCRIPTION:Recipe: Slow Cooker Beef Stew\n(Leftover - no cooking needed!)\
+ nServings: 6\nPrep: 30 min | Cook: 480 min | Total: 510 min\n\nTip: This C
+ rockpot Beef Stew recipe is the ultimate comfort food! It’s perfect for 
+ those crisp fall evenings or chilly winter days when you crave something h
+ earty and satisfying.\n\nSource: https://www.skinnytaste.com/slow-cooker-b
+ eef-stew/
+IMAGE;VALUE=URI:https://www.skinnytaste.com/wp-content/uploads/2024/07/Slow
+ -Cooker-Beef-Stew-7.jpg
+URL:https://www.skinnytaste.com/slow-cooker-beef-stew/
+STATUS:CONFIRMED
+END:VEVENT
+BEGIN:VEVENT
+UID:mealplan-20261218-breakfast@mealplanner
+DTSTAMP:20261220T134015Z
+DTSTART;TZID=America/New_York:20261218T080000
+DTEND;TZID=America/New_York:20261218T090000
+SUMMARY:🍳 Breakfast: Breakfast Burrito
+DESCRIPTION:Recipe: Breakfast Burrito\nServings: 2\nPrep: 5 min | Cook: 10 
+ min | Total: 15 min\n\n--- Ingredients ---\n• 4 eggs\n• 2 large flour 
+ tortillas\n• 4 slice bacon\n• 0.5 cup shredded cheddar cheese\n• 0.2
+ 5 cup salsa\n• 1 tbsp butter\n• 1 avocado\n\n--- Steps ---\n1. Cook ba
+ con in a skillet until crispy. Remove and chop.\n2. Whisk eggs\, melt butt
+ er in the same skillet\, and scramble eggs over medium heat.\n3. Warm tort
+ illas in microwave for 15 seconds.\n4. Fill each tortilla with eggs\, baco
+ n\, cheese\, sliced avocado\, and salsa.\n5. Fold and roll into burritos. 
+ Optional: toast seam-side down in a dry pan for 1 minute.\n\nTip: Meal pre
+ p: wrap in foil and freeze. Reheat in microwave 2-3 min.
+STATUS:CONFIRMED
+END:VEVENT
+BEGIN:VEVENT
+UID:mealplan-20261218-lunch@mealplanner
+DTSTAMP:20261220T134015Z
+DTSTART;TZID=America/New_York:20261218T120000
+DTEND;TZID=America/New_York:20261218T130000
+SUMMARY:🥗 Lunch: Breakfast Burrito (leftover)
+DESCRIPTION:Recipe: Breakfast Burrito\n(Leftover - no cooking needed!)\nSer
+ vings: 2\nPrep: 5 min | Cook: 10 min | Total: 15 min\n\nTip: Meal prep: wr
+ ap in foil and freeze. Reheat in microwave 2-3 min.
+STATUS:CONFIRMED
+END:VEVENT
+BEGIN:VEVENT
+UID:mealplan-20261218-dinner@mealplanner
+DTSTAMP:20261220T134015Z
+DTSTART;TZID=America/New_York:20261218T183000
+DTEND;TZID=America/New_York:20261218T193000
+SUMMARY:🍽️ Dinner: Slow Cooker Beef Stew (leftover)
+DESCRIPTION:Recipe: Slow Cooker Beef Stew\n(Leftover - no cooking needed!)\
+ nServings: 6\nPrep: 30 min | Cook: 480 min | Total: 510 min\n\nTip: This C
+ rockpot Beef Stew recipe is the ultimate comfort food! It’s perfect for 
+ those crisp fall evenings or chilly winter days when you crave something h
+ earty and satisfying.\n\nSource: https://www.skinnytaste.com/slow-cooker-b
+ eef-stew/
+IMAGE;VALUE=URI:https://www.skinnytaste.com/wp-content/uploads/2024/07/Slow
+ -Cooker-Beef-Stew-7.jpg
+URL:https://www.skinnytaste.com/slow-cooker-beef-stew/
+STATUS:CONFIRMED
+END:VEVENT
+BEGIN:VEVENT
+UID:mealplan-20261219-breakfast@mealplanner
+DTSTAMP:20261220T134015Z
+DTSTART;TZID=America/New_York:20261219T080000
+DTEND;TZID=America/New_York:20261219T090000
+SUMMARY:🍳 Breakfast: Overnight Oats
+DESCRIPTION:Recipe: Overnight Oats\nServings: 2\nPrep: 5 min | Total: 5 min
+ \n\n--- Ingredients ---\n• 1 cup rolled oats\n• 1 cup milk\n• 0.5 cu
+ p greek yogurt\n• 2 tbsp honey\n• 0.5 cup blueberries\n• 2 tbsp chia
+  seeds\n\n--- Steps ---\n1. Combine oats\, milk\, yogurt\, honey\, and chi
+ a seeds in a jar or container.\n2. Stir well\, cover\, and refrigerate ove
+ rnight (or at least 4 hours).\n3. Top with blueberries before serving. Eat
+  cold or microwave 1-2 min.\n\nTip: Swap blueberries for banana\, strawber
+ ries\, or any fruit. Add peanut butter for extra protein.
+STATUS:CONFIRMED
+END:VEVENT
+BEGIN:VEVENT
+UID:mealplan-20261219-lunch@mealplanner
+DTSTAMP:20261220T134015Z
 DTSTART;TZID=America/New_York:20261219T120000
 DTEND;TZID=America/New_York:20261219T130000
-SUMMARY:🥗 Lunch: Kimchi Fried Rice
-DESCRIPTION:Recipe: Kimchi Fried Rice\nServings: 4\nPrep: 10 min | Cook: 20 min | Total: 30 min\n\n--- Ingredients ---\n• 6.0 inch broccoli stem *\n• 1.0 carrot\n• 4.0 green onions\n• 1.0 cup kimchi** plus 2-4 Tbsp kimchi juice\n• 2.0 large eggs\n• 2.0 tbsp light cooking oil\n• 4.0 cup cooked, day-old rice\n• 1.0 tbsp soy sauce\n• 1.0 tsp toasted sesame oil\n\n--- Steps ---\n1. Use a vegetable peeler to peel the broccoli stem and carrot. Use a large-holed cheese grater to grate the broccoli stem and carrot. You should have about 1 cup of each after shredding.\n2. Slice the green onions, separating the white ends from the green ends. Roughly chop the kimchi, making sure all the pieces are about bite sized.&nbsp;Place the eggs in a bowl and lightly whisk with a fork.\n3. Heat a large skillet or wok over medium to medium-high heat. Once hot, add the oil and swirl to coat the surface. Add the white ends of the green onion and sauté for about one minute, or just until slightly softened.\n4. Add the shredded broccoli stem and carrots to the skillet and sauté for about one minute more. Finally, add the chopped kimchi and 2-4 Tbsp kimchi juice (depending on how strong you want your kimchi flavor) and let it simmer until the juice reduces and the skillet is fairly dry again.\n5. Add the day-old rice to the skillet and fold it together with the vegetables. Allow the rice to heat through. Push the rice off to the sides of the skillet and pour the eggs in the center. Gently scramble the eggs until they are set, then fold them into the rice.\n6. Finally, turn the heat off and sprinkle the soy sauce and toasted sesame oil over the fried rice. Gently fold the rice until the soy sauce and sesame oil are incorporated. Taste the kimchi fried rice and adjust the saltiness to your liking by adding more soy sauce if needed. If you want more tanginess or heat, you can add more kimchi juice. Finally, top with the sliced green ends of the green onions just before serving.\n\nTip: This Kimchi Fried rice is tangy, spicy, and the perfect way to use up all the leftover ingredients and scraps in your kitchen.&nbsp;\n\nSource: https://www.budgetbytes.com/kimchi-fried-rice/
-IMAGE;VALUE=URI:https://www.budgetbytes.com/wp-content/uploads/2017/12/Kimchi-Fried-Rice-dressed.jpg
-URL:https://www.budgetbytes.com/kimchi-fried-rice/
+SUMMARY:🥗 Lunch: Honey Garlic Chicken (leftover)
+DESCRIPTION:Recipe: Honey Garlic Chicken\n(Leftover - no cooking needed!)\n
+ Servings: 4\nPrep: 10 min | Cook: 18 min | Total: 28 min\n\nTip: 🥛 DAIR
+ Y-FREE SWAPS: butter → vegan butter (Earth Balance). This saucy Honey Ga
+ rlic Chicken is a quick &amp\; easy recipe with lots of chicken and an irr
+ esistible sweet &amp\; tangy honey garlic sauce.\n\nSource: https://www.bu
+ dgetbytes.com/honey-garlic-chicken/
+IMAGE;VALUE=URI:https://www.budgetbytes.com/wp-content/uploads/2024/08/Hone
+ y-Garlic-Chicken-Fork.jpg
+URL:https://www.budgetbytes.com/honey-garlic-chicken/
 STATUS:CONFIRMED
 END:VEVENT
 BEGIN:VEVENT
-UID:mealplan-20261219-dinner-18@mealplanner
-DTSTAMP:20261214T022121Z
+UID:mealplan-20261219-dinner@mealplanner
+DTSTAMP:20261220T134015Z
 DTSTART;TZID=America/New_York:20261219T183000
 DTEND;TZID=America/New_York:20261219T193000
-SUMMARY:🍽️ Dinner: Kimchi Fried Rice (leftover)
-DESCRIPTION:Recipe: Kimchi Fried Rice\n(Leftover - no cooking needed!)\nServings: 4\nPrep: 10 min | Cook: 20 min | Total: 30 min\n\nTip: This Kimchi Fried rice is tangy, spicy, and the perfect way to use up all the leftover ingredients and scraps in your kitchen.&nbsp;\n\nSource: https://www.budgetbytes.com/kimchi-fried-rice/
-IMAGE;VALUE=URI:https://www.budgetbytes.com/wp-content/uploads/2017/12/Kimchi-Fried-Rice-dressed.jpg
-URL:https://www.budgetbytes.com/kimchi-fried-rice/
+SUMMARY:🍽️ Dinner: Slow Cooker Beef Stew (leftover)
+DESCRIPTION:Recipe: Slow Cooker Beef Stew\n(Leftover - no cooking needed!)\
+ nServings: 6\nPrep: 30 min | Cook: 480 min | Total: 510 min\n\nTip: This C
+ rockpot Beef Stew recipe is the ultimate comfort food! It’s perfect for 
+ those crisp fall evenings or chilly winter days when you crave something h
+ earty and satisfying.\n\nSource: https://www.skinnytaste.com/slow-cooker-b
+ eef-stew/
+IMAGE;VALUE=URI:https://www.skinnytaste.com/wp-content/uploads/2024/07/Slow
+ -Cooker-Beef-Stew-7.jpg
+URL:https://www.skinnytaste.com/slow-cooker-beef-stew/
 STATUS:CONFIRMED
 END:VEVENT
 BEGIN:VEVENT
-UID:mealplan-20261220-breakfast-19@mealplanner
-DTSTAMP:20261214T022121Z
+UID:mealplan-20261220-breakfast@mealplanner
+DTSTAMP:20261220T134015Z
 DTSTART;TZID=America/New_York:20261220T080000
 DTEND;TZID=America/New_York:20261220T090000
-SUMMARY:🍳 Breakfast: Breakfast Burrito
-DESCRIPTION:Recipe: Breakfast Burrito\nServings: 2\nPrep: 5 min | Cook: 10 min | Total: 15 min\n\n--- Ingredients ---\n• 4 eggs\n• 2 large flour tortillas\n• 4 slice bacon\n• 0.5 cup shredded cheddar cheese\n• 0.25 cup salsa\n• 1 tbsp butter\n• 1 avocado\n\n--- Steps ---\n1. Cook bacon in a skillet until crispy. Remove and chop.\n2. Whisk eggs, melt butter in the same skillet, and scramble eggs over medium heat.\n3. Warm tortillas in microwave for 15 seconds.\n4. Fill each tortilla with eggs, bacon, cheese, sliced avocado, and salsa.\n5. Fold and roll into burritos. Optional: toast seam-side down in a dry pan for 1 minute.\n\nTip: Meal prep: wrap in foil and freeze. Reheat in microwave 2-3 min.
+SUMMARY:🍳 Breakfast: Overnight Oats (leftover)
+DESCRIPTION:Recipe: Overnight Oats\n(Leftover - no cooking needed!)\nServin
+ gs: 2\nPrep: 5 min | Total: 5 min\n\nTip: Swap blueberries for banana\, st
+ rawberries\, or any fruit. Add peanut butter for extra protein.
 STATUS:CONFIRMED
 END:VEVENT
 BEGIN:VEVENT
-UID:mealplan-20261220-lunch-20@mealplanner
-DTSTAMP:20261214T022121Z
+UID:mealplan-20261220-lunch@mealplanner
+DTSTAMP:20261220T134015Z
 DTSTART;TZID=America/New_York:20261220T120000
 DTEND;TZID=America/New_York:20261220T130000
-SUMMARY:🥗 Lunch: Breakfast Burrito (leftover)
-DESCRIPTION:Recipe: Breakfast Burrito\n(Leftover - no cooking needed!)\nServings: 2\nPrep: 5 min | Cook: 10 min | Total: 15 min\n\nTip: Meal prep: wrap in foil and freeze. Reheat in microwave 2-3 min.
+SUMMARY:🥗 Lunch: Honey Garlic Chicken (leftover)
+DESCRIPTION:Recipe: Honey Garlic Chicken\n(Leftover - no cooking needed!)\n
+ Servings: 4\nPrep: 10 min | Cook: 18 min | Total: 28 min\n\nTip: 🥛 DAIR
+ Y-FREE SWAPS: butter → vegan butter (Earth Balance). This saucy Honey Ga
+ rlic Chicken is a quick &amp\; easy recipe with lots of chicken and an irr
+ esistible sweet &amp\; tangy honey garlic sauce.\n\nSource: https://www.bu
+ dgetbytes.com/honey-garlic-chicken/
+IMAGE;VALUE=URI:https://www.budgetbytes.com/wp-content/uploads/2024/08/Hone
+ y-Garlic-Chicken-Fork.jpg
+URL:https://www.budgetbytes.com/honey-garlic-chicken/
 STATUS:CONFIRMED
 END:VEVENT
 BEGIN:VEVENT
-UID:mealplan-20261220-dinner-21@mealplanner
-DTSTAMP:20261214T022121Z
+UID:mealplan-20261220-dinner@mealplanner
+DTSTAMP:20261220T134015Z
 DTSTART;TZID=America/New_York:20261220T183000
 DTEND;TZID=America/New_York:20261220T193000
-SUMMARY:🍽️ Dinner: Kimchi Fried Rice (leftover)
-DESCRIPTION:Recipe: Kimchi Fried Rice\n(Leftover - no cooking needed!)\nServings: 4\nPrep: 10 min | Cook: 20 min | Total: 30 min\n\nTip: This Kimchi Fried rice is tangy, spicy, and the perfect way to use up all the leftover ingredients and scraps in your kitchen.&nbsp;\n\nSource: https://www.budgetbytes.com/kimchi-fried-rice/
-IMAGE;VALUE=URI:https://www.budgetbytes.com/wp-content/uploads/2017/12/Kimchi-Fried-Rice-dressed.jpg
-URL:https://www.budgetbytes.com/kimchi-fried-rice/
+SUMMARY:🍽️ Dinner: Slow Cooker Beef Stew (leftover)
+DESCRIPTION:Recipe: Slow Cooker Beef Stew\n(Leftover - no cooking needed!)\
+ nServings: 6\nPrep: 30 min | Cook: 480 min | Total: 510 min\n\nTip: This C
+ rockpot Beef Stew recipe is the ultimate comfort food! It’s perfect for 
+ those crisp fall evenings or chilly winter days when you crave something h
+ earty and satisfying.\n\nSource: https://www.skinnytaste.com/slow-cooker-b
+ eef-stew/
+IMAGE;VALUE=URI:https://www.skinnytaste.com/wp-content/uploads/2024/07/Slow
+ -Cooker-Beef-Stew-7.jpg
+URL:https://www.skinnytaste.com/slow-cooker-beef-stew/
 STATUS:CONFIRMED
 END:VEVENT
 BEGIN:VEVENT
 UID:mealplan-review-20261213@mealplanner
-DTSTAMP:20261214T022121Z
+DTSTAMP:20261220T134015Z
 DTSTART;TZID=America/New_York:20261213T090000
 DTEND;TZID=America/New_York:20261213T091500
 SUMMARY:📋 Review this week's meal plan
-DESCRIPTION:A fresh meal plan was just generated. Open the meal planner to review, swap any recipes, and approve before shopping.\n\nApp: https://tosterl.github.io/Meal-Planner-Grociery-List/
+DESCRIPTION:A fresh meal plan was just generated. Open the meal planner to 
+ review, swap any recipes, and approve before shopping.\n\nApp: https://tos
+ terl.github.io/Meal-Planner-Grociery-List/
 URL:https://tosterl.github.io/Meal-Planner-Grociery-List/
 STATUS:CONFIRMED
 BEGIN:VALARM
@@ -260,11 +417,13 @@ END:VALARM
 END:VEVENT
 BEGIN:VEVENT
 UID:mealplan-kroger-20261213@mealplanner
-DTSTAMP:20261214T022121Z
+DTSTAMP:20261220T134015Z
 DTSTART;TZID=America/New_York:20261213T110000
 DTEND;TZID=America/New_York:20261213T111500
 SUMMARY:🛒 Send grocery list to Kroger pickup
-DESCRIPTION:Open the meal planner → Grocery tab → click 'Send to Kroger'. Review the matched products, then submit for pickup.\n\nApp: https://tosterl.github.io/Meal-Planner-Grociery-List/
+DESCRIPTION:Open the meal planner → Grocery tab → click 'Send to Kroger
+ '. Review the matched products, then submit for pickup.\n\nApp: https://to
+ sterl.github.io/Meal-Planner-Grociery-List/
 URL:https://tosterl.github.io/Meal-Planner-Grociery-List/
 STATUS:CONFIRMED
 BEGIN:VALARM
